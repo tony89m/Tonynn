@@ -23,8 +23,9 @@ export interface MenuData {
 
 export interface FooterImage {
   id: string;
-  url: string;
-  link: string;
+  imageUrl: string;
+  linkUrl: string;
+  altText: string;
 }
 
 export interface SettingsData {
@@ -33,10 +34,12 @@ export interface SettingsData {
   scrollDirection: 'horizontal' | 'vertical';
   doubleBackground: boolean;
   primaryColor: string;
-  secondaryColor: string;
+  accentColor: string;
   textColor: string;
   textOpacity: number;
+  /** Full CSS font-family string, e.g. "'Playfair Display', serif" */
   fontHeading: string;
+  /** Full CSS font-family string, e.g. "'Lato', sans-serif" */
   fontBody: string;
   fontSizeMultiplier: number;
 }
@@ -47,86 +50,124 @@ export interface StoreState {
   footerImages: FooterImage[];
 }
 
+// ---------------------------------------------------------------------------
+// Defaults
+// ---------------------------------------------------------------------------
+
 const defaultMenu: MenuData = {
   rules: [
-    "45€ con 3 portate",
-    "35€ con 2 portate",
-    "20€ con 1 portata (primo o secondo)",
-    "15€ una portata solo antipasto",
-    "Bevande escluse, Acqua minerale in vetro 3.00€ coperto 3.00€, pane extra 1.00€"
+    '45€ con 3 portate',
+    '35€ con 2 portate',
+    '20€ con 1 portata (primo o secondo)',
+    '15€ una portata solo antipasto',
+    'Bevande escluse, Acqua minerale in vetro 3.00€ — coperto 3.00€ — pane extra 1.00€',
   ],
-  rulesExplanation: "Il menu si intende a persona 1-2-3 portate...\n(esempio menù 3 portate: 2 primi e un secondo oppure tre primi o tre antipasti ecc superate le 3 portate a persona ogni portata che viene aggiunta in più costa 13 euro)",
+  rulesExplanation:
+    'Il menu si intende a persona 1-2-3 portate. Crea il menu che più ti piace e componilo considerando che ogni singolo piatto vale come "portata". Puoi scegliere anche tra più piatti della stessa portata per comporre il tuo menu personalizzato.\n\n(esempio menù 3 portate: 2 primi e un secondo — oppure tre antipasti — ecc. Superate le 3 portate, ogni portata aggiunta in più costa 13€)',
   antipasti: [
-    { id: '1', name: "Insalata di mare", description: "", price: "", visible: true },
-    { id: '2', name: "Salmone gravlax", description: "", price: "", visible: true },
-    { id: '3', name: "Polpette di polpo", description: "", price: "", visible: true },
-    { id: '4', name: "Trittico di tonno", description: "", price: "", visible: true },
-    { id: '5', name: "Polpette ai 3 pomodori", description: "su fonduta di formaggio", price: "", visible: true },
-    { id: '6', name: "Speck di black Angus", description: "con pomodorini misticanza e ricotta salata", price: "", visible: true }
+    { id: 'a1', name: 'Insalata di mare', description: '', price: '', visible: true },
+    { id: 'a2', name: 'Salmone gravlax', description: '', price: '', visible: true },
+    { id: 'a3', name: 'Polpette di polpo', description: '', price: '', visible: true },
+    { id: 'a4', name: 'Trittico di tonno', description: '', price: '', visible: true },
+    { id: 'a5', name: 'Polpette ai 3 pomodori', description: 'su fonduta di formaggio', price: '', visible: true },
+    { id: 'a6', name: 'Speck di black Angus', description: 'con pomodorini misticanza e ricotta salata', price: '', visible: true },
   ],
   primi: [
-    { id: '11', name: "Aranciotto", description: "risotto gamberi agrumi e tartare di gambero mantecato con bisque di crostaceo", price: "", visible: true },
-    { id: '12', name: "Tagliolini two black", description: "Al nero di seppia con tartare di ricciola e mandorle", price: "", visible: true },
-    { id: '13', name: "Kraken", description: "Mezzelune di cacio e pepe con ragù di Polpo e peperoni all'arrabbiata", price: "", visible: true },
-    { id: '14', name: "Spaghetti quadrati alle vongole", description: "", price: "", visible: true },
-    { id: '15', name: "Ravioli di parmigiana", description: "con melanzane e ricotta salata", price: "", visible: true }
+    { id: 'p1', name: 'Aranciotto', description: 'risotto gamberi agrumi e tartare di gambero mantecato con bisque di crostaceo', price: '', visible: true },
+    { id: 'p2', name: 'Tagliolini two black', description: 'al nero di seppia con tartare di ricciola e mandorle', price: '', visible: true },
+    { id: 'p3', name: 'Kraken', description: 'mezzelune di cacio e pepe con ragù di polpo e peperoni all\'arrabbiata', price: '', visible: true },
+    { id: 'p4', name: 'Spaghetti quadrati alle vongole', description: '', price: '', visible: true },
+    { id: 'p5', name: 'Ravioli di parmigiana', description: 'con melanzane e ricotta salata', price: '', visible: true },
   ],
   secondi: [
-    { id: '21', name: "Frittura di Seppia calamari e gamberetti", description: "", price: "", visible: true },
-    { id: '22', name: "Tagliata di seppia", description: "Su gazpacho e maionese alla salicornia", price: "", visible: true },
-    { id: '23', name: "Calamaro fritto", description: "con confettura di cipolla rossa e gel di pomodoro agrodolce", price: "", visible: true },
-    { id: '24', name: "Tagliata di tonno in crosta di papavero", description: "con maionese alla soia e gel di pomodoro agrodolce", price: "", visible: true },
-    { id: '25', name: "Guancia di vitellino brasata", description: "", price: "", visible: true },
-    { id: '26', name: "Entrecote", description: "", price: "", visible: true }
+    { id: 's1', name: 'Frittura di seppia, calamari e gamberetti', description: '', price: '', visible: true },
+    { id: 's2', name: 'Tagliata di seppia', description: 'su gazpacho e maionese alla salicornia', price: '', visible: true },
+    { id: 's3', name: 'Calamaro fritto', description: 'con confettura di cipolla rossa e gel di pomodoro agrodolce', price: '', visible: true },
+    { id: 's4', name: 'Tagliata di tonno in crosta di papavero', description: 'con maionese alla soia e gel di pomodoro agrodolce', price: '', visible: true },
+    { id: 's5', name: 'Guancia di vitellino brasata', description: '', price: '', visible: true },
+    { id: 's6', name: 'Entrecote', description: '', price: '', visible: true },
   ],
   contorni: [
-    { id: '31', name: "Patatine Dippers", description: "", price: "5€", visible: true },
-    { id: '32', name: "Patate al Forno", description: "", price: "6€", visible: true },
-    { id: '33', name: "Verdure alla griglia", description: "con vinaigrette alla menta", price: "5€", visible: true },
-    { id: '34', name: "Caponata di verdure", description: "", price: "5€", visible: true },
-    { id: '35', name: "Peperoni arrostiti", description: "", price: "5€", visible: true },
-    { id: '36', name: "Insalata mista", description: "", price: "5€", visible: true }
+    { id: 'c1', name: 'Patatine Dippers', description: '', price: '5€', visible: true },
+    { id: 'c2', name: 'Patate al Forno', description: '', price: '6€', visible: true },
+    { id: 'c3', name: 'Verdure alla griglia', description: 'con vinaigrette alla menta', price: '5€', visible: true },
+    { id: 'c4', name: 'Caponata di verdure', description: '', price: '5€', visible: true },
+    { id: 'c5', name: 'Peperoni arrostiti', description: '', price: '5€', visible: true },
+    { id: 'c6', name: 'Insalata mista', description: '', price: '5€', visible: true },
   ],
   dessert: [
-    { id: '41', name: "Foresta nera", description: "", price: "", visible: true },
-    { id: '42', name: "Tartelletta limone e yuzu", description: "", price: "", visible: true },
-    { id: '43', name: "Terramisù", description: "", price: "", visible: true },
-    { id: '44', name: "Sorbetto al limone", description: "", price: "", visible: true },
-    { id: '45', name: "Sorbetto alla mela verde", description: "", price: "", visible: true },
-    { id: '46', name: "Torta tenerina", description: "", price: "", visible: true }
+    { id: 'd1', name: 'Foresta nera', description: '', price: '', visible: true },
+    { id: 'd2', name: 'Tartelletta limone e yuzu', description: '', price: '', visible: true },
+    { id: 'd3', name: 'Terramisù', description: '', price: '', visible: true },
+    { id: 'd4', name: 'Sorbetto al limone', description: '', price: '', visible: true },
+    { id: 'd5', name: 'Sorbetto alla mela verde', description: '', price: '', visible: true },
+    { id: 'd6', name: 'Torta tenerina', description: '', price: '', visible: true },
   ],
   menuBaby: [
-    { id: '51', name: "Orecchiette al pomodoro", description: "", price: "10€", visible: true },
-    { id: '52', name: "Cotoletta e patatine", description: "", price: "10€", visible: true },
-    { id: '53', name: "Salsiccia e patatine", description: "", price: "10€", visible: true },
-    { id: '54', name: "Crocchette di patate", description: "", price: "9€", visible: true }
+    { id: 'b1', name: 'Orecchiette al pomodoro', description: '', price: '10€', visible: true },
+    { id: 'b2', name: 'Cotoletta e patatine', description: '', price: '10€', visible: true },
+    { id: 'b3', name: 'Salsiccia e patatine', description: '', price: '10€', visible: true },
+    { id: 'b4', name: 'Crocchette di patate', description: '', price: '9€', visible: true },
   ],
   special: [
-    { id: '61', name: "Tartare di Tonno", description: "nocciole e zeste di limone", price: "18€", visible: true },
-    { id: '62', name: "Tartare di Salmone", description: "zeste di limone, arancio mandorle e salicornia", price: "18€", visible: true },
-    { id: '63', name: "Tartare di Ricciola", description: "scaglie di mandorle pomodoro secco", price: "18€", visible: true },
-    { id: '64', name: "Antipasto misto Floga (minx2)", description: "", price: "35€", visible: true },
-    { id: '65', name: "Scampi e gamberi", description: "", price: "5€ al pz", visible: true },
-    { id: '66', name: "Crudo misto per 2 persone", description: "3 gamberi 3 scampi e tre mezze tartare", price: "50€", visible: true },
-    { id: '67', name: "Pacchero Regal Min x due", description: "Pacchero Astice e gamberi", price: "55€", visible: true },
-    { id: '68', name: "Piatti del Giorno", description: "", price: "???€", visible: true }
+    { id: 'sp1', name: 'Tartare di Tonno', description: 'nocciole e zeste di limone', price: '18€', visible: true },
+    { id: 'sp2', name: 'Tartare di Salmone', description: 'zeste di limone, arancio, mandorle e salicornia', price: '18€', visible: true },
+    { id: 'sp3', name: 'Tartare di Ricciola', description: 'scaglie di mandorle e pomodoro secco', price: '18€', visible: true },
+    { id: 'sp4', name: 'Antipasto misto Floga (min. x2)', description: '', price: '35€', visible: true },
+    { id: 'sp5', name: 'Scampi e gamberi', description: '', price: '5€ al pz', visible: true },
+    { id: 'sp6', name: 'Crudo misto per 2 persone', description: '3 gamberi, 3 scampi e tre mezze tartare', price: '50€', visible: true },
+    { id: 'sp7', name: 'Pacchero Regal (min. x2)', description: 'Pacchero Astice e gamberi', price: '55€', visible: true },
+    { id: 'sp8', name: 'Piatti del Giorno', description: '', price: '???€', visible: true },
   ],
-  specialFooter: "I piatti Special possono essere affiancati al menù normale ma non sono soggetti a sconti perciò qual'ora si dovessero affiancare al menù ordinario lo sconto verrà calcolato solo sulle portate ordinarie. il pesce crudo è stato abbattuto da noi o comprato direttamente abbattuto pertanto può essere consumato crudo"
+  specialFooter:
+    'I piatti Special possono essere affiancati al menù normale ma non sono soggetti a sconti. Qualora si dovessero affiancare al menù ordinario, lo sconto verrà calcolato solo sulle portate ordinarie. Il pesce crudo è stato abbattuto da noi o comprato direttamente abbattuto, pertanto può essere consumato crudo.',
 };
 
 const defaultSettings: SettingsData = {
-  title: "Ristorante Floga",
-  logo: "",
-  scrollDirection: "horizontal",
+  title: 'Ristorante Floga',
+  logo: '',
+  scrollDirection: 'horizontal',
   doubleBackground: true,
-  primaryColor: "#1a3a3a",
-  secondaryColor: "#d4a843",
-  textColor: "#ffffff",
+  primaryColor: '#1a3a3a',
+  accentColor: '#d4a843',
+  textColor: '#ffffff',
   textOpacity: 90,
-  fontHeading: "Playfair Display",
-  fontBody: "Lato",
+  fontHeading: "'Playfair Display', serif",
+  fontBody: "'Lato', sans-serif",
   fontSizeMultiplier: 1,
 };
+
+// ---------------------------------------------------------------------------
+// Runtime validation
+// ---------------------------------------------------------------------------
+
+function safeMenuSection(value: unknown, fallback: MenuItem[]): MenuItem[] {
+  if (!Array.isArray(value)) return fallback;
+  const filtered = value.filter(
+    (item): item is MenuItem =>
+      item !== null &&
+      typeof item === 'object' &&
+      typeof (item as MenuItem).id === 'string' &&
+      typeof (item as MenuItem).name === 'string' &&
+      typeof (item as MenuItem).visible === 'boolean',
+  );
+  return filtered.length > 0 ? filtered : fallback;
+}
+
+function safeFooterImages(value: unknown): FooterImage[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (img): img is FooterImage =>
+      img !== null &&
+      typeof img === 'object' &&
+      typeof (img as FooterImage).id === 'string' &&
+      typeof (img as FooterImage).imageUrl === 'string',
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Context
+// ---------------------------------------------------------------------------
 
 interface StoreContextType {
   state: StoreState;
@@ -138,20 +179,11 @@ interface StoreContextType {
 
 const StoreContext = createContext<StoreContextType | null>(null);
 
-const STORAGE_KEY = 'floga_menu_data_v1';
+const STORAGE_KEY = 'floga_menu_v2';
 
-/** Ensure a value is a non-empty array of MenuItem objects; fall back to the default. */
-function safeMenuSection(value: unknown, fallback: MenuItem[]): MenuItem[] {
-  if (!Array.isArray(value)) return fallback;
-  const filtered = value.filter(
-    (item): item is MenuItem =>
-      item !== null &&
-      typeof item === 'object' &&
-      typeof (item as MenuItem).id === 'string' &&
-      typeof (item as MenuItem).name === 'string'
-  );
-  return filtered.length > 0 ? filtered : fallback;
-}
+// ---------------------------------------------------------------------------
+// Provider
+// ---------------------------------------------------------------------------
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<StoreState>(() => {
@@ -160,52 +192,53 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (saved) {
         const parsed = JSON.parse(saved);
         const pm = parsed.menu ?? {};
-        // Validate each array section to prevent .map crashes on bad stored data
-        const safeMenu: MenuData = {
-          ...defaultMenu,
-          ...pm,
-          antipasti: safeMenuSection(pm.antipasti, defaultMenu.antipasti),
-          primi: safeMenuSection(pm.primi, defaultMenu.primi),
-          secondi: safeMenuSection(pm.secondi, defaultMenu.secondi),
-          contorni: safeMenuSection(pm.contorni, defaultMenu.contorni),
-          dessert: safeMenuSection(pm.dessert, defaultMenu.dessert),
-          menuBaby: safeMenuSection(pm.menuBaby, defaultMenu.menuBaby),
-          special: safeMenuSection(pm.special, defaultMenu.special),
-        };
+        const ps = parsed.settings ?? {};
         return {
-          menu: safeMenu,
-          settings: { ...defaultSettings, ...(parsed.settings ?? {}) },
-          footerImages: Array.isArray(parsed.footerImages) ? parsed.footerImages : []
+          menu: {
+            ...defaultMenu,
+            ...pm,
+            rules: Array.isArray(pm.rules) && pm.rules.length > 0 ? pm.rules : defaultMenu.rules,
+            rulesExplanation: typeof pm.rulesExplanation === 'string' ? pm.rulesExplanation : defaultMenu.rulesExplanation,
+            specialFooter: typeof pm.specialFooter === 'string' ? pm.specialFooter : defaultMenu.specialFooter,
+            antipasti: safeMenuSection(pm.antipasti, defaultMenu.antipasti),
+            primi: safeMenuSection(pm.primi, defaultMenu.primi),
+            secondi: safeMenuSection(pm.secondi, defaultMenu.secondi),
+            contorni: safeMenuSection(pm.contorni, defaultMenu.contorni),
+            dessert: safeMenuSection(pm.dessert, defaultMenu.dessert),
+            menuBaby: safeMenuSection(pm.menuBaby, defaultMenu.menuBaby),
+            special: safeMenuSection(pm.special, defaultMenu.special),
+          },
+          settings: { ...defaultSettings, ...ps },
+          footerImages: safeFooterImages(parsed.footerImages),
         };
       }
     } catch (e) {
-      console.warn("Failed to load from localStorage, using defaults:", e);
+      console.warn('Failed to load menu from localStorage, using defaults:', e);
     }
-    return {
-      menu: defaultMenu,
-      settings: defaultSettings,
-      footerImages: []
-    };
+    return { menu: defaultMenu, settings: defaultSettings, footerImages: [] };
   });
+
+  useEffect(() => {
+    // Apply CSS variables
+    const root = document.documentElement;
+    const s = state.settings;
+    root.style.setProperty('--color-primary', s.primaryColor);
+    root.style.setProperty('--color-accent', s.accentColor);
+    root.style.setProperty('--color-text', s.textColor);
+    root.style.setProperty('--text-opacity', String(s.textOpacity / 100));
+    // fontHeading/fontBody are already full CSS font-family strings like "'Playfair Display', serif"
+    root.style.setProperty('--app-font-heading', s.fontHeading);
+    root.style.setProperty('--app-font-body', s.fontBody);
+    root.style.setProperty('--font-size-multiplier', String(s.fontSizeMultiplier));
+  }, [state.settings]);
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
-      // QuotaExceededError or similar — keep in-memory state, skip persistence
-      console.warn('localStorage write failed (quota exceeded or unavailable):', e);
+      // QuotaExceededError — keep in-memory state, skip persistence
+      console.warn('localStorage write failed (quota exceeded):', e);
     }
-    
-    // Apply CSS Variables globally
-    const root = document.documentElement;
-    root.style.setProperty('--color-primary', state.settings.primaryColor);
-    root.style.setProperty('--color-accent', state.settings.secondaryColor);
-    root.style.setProperty('--color-text', state.settings.textColor);
-    root.style.setProperty('--text-opacity', (state.settings.textOpacity / 100).toString());
-    root.style.setProperty('--app-font-heading', `'${state.settings.fontHeading}', serif`);
-    root.style.setProperty('--app-font-body', `'${state.settings.fontBody}', sans-serif`);
-    root.style.setProperty('--font-size-multiplier', state.settings.fontSizeMultiplier.toString());
-    
   }, [state]);
 
   const updateMenu = useCallback((updater: (prev: MenuData) => MenuData) => {
@@ -221,11 +254,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resetToDefaults = useCallback(() => {
-    setState({
-      menu: defaultMenu,
-      settings: defaultSettings,
-      footerImages: []
-    });
+    setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [] });
   }, []);
 
   return (
@@ -236,7 +265,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useStore() {
-  const context = useContext(StoreContext);
-  if (!context) throw new Error("useStore must be used within a StoreProvider");
-  return context;
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used within a StoreProvider');
+  return ctx;
 }
