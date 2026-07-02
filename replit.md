@@ -1,6 +1,6 @@
-# [Project name]
+# Menù Ristorante Floga
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Un menù digitale elegante per ristorante con navigazione tra pagine, pannello impostazioni protetto da password e personalizzazione completa salvata in localStorage.
 
 ## Run & Operate
 

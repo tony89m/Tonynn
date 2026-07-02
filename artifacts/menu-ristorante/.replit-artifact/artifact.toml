@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Menù Ristorante"
+version = "1.0.0"
+id = "artifacts/menu-ristorante"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22120
+
+[services.development]
+run = "pnpm --filter @workspace/menu-ristorante run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/menu-ristorante", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/menu-ristorante/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22120"
+BASE_PATH = "/"
