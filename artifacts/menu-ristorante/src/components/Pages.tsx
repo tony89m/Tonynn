@@ -1,7 +1,30 @@
 import React from 'react';
-import { useStore, FooterImage } from '../lib/store';
+import { useStore, FooterImage, LayoutSettings } from '../lib/store';
 import { TriangleLogo } from './TriangleLogo';
 import { MenuListItem, MenuSectionHeading } from './MenuElements';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function hexToRgba(hex: string, alpha: number): string {
+  const isValid = /^#[0-9a-fA-F]{6}$/.test(hex);
+  if (!isValid) return `rgba(212,168,67,${alpha})`;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function coverCardBorderValue(layout: LayoutSettings, accentHex: string): string {
+  if (layout.coverCardBorderStyle === 'none') return 'none';
+  return `${layout.coverCardBorderWidth}px ${layout.coverCardBorderStyle} ${hexToRgba(accentHex, 0.35)}`;
+}
+
+function frameBorderValue(layout: LayoutSettings, accentHex: string): string {
+  if (layout.frameBorderStyle === 'none') return 'none';
+  return `1px ${layout.frameBorderStyle} ${hexToRgba(accentHex, 0.35)}`;
+}
 
 // ---------------------------------------------------------------------------
 // Footer images strip — shown at the bottom of each page
@@ -9,7 +32,6 @@ import { MenuListItem, MenuSectionHeading } from './MenuElements';
 function FooterImages({ images }: { images: FooterImage[] }) {
   const visible = images.filter(img => img.imageUrl.trim());
   if (visible.length === 0) return null;
-
   return (
     <div className="absolute bottom-0 left-0 right-0 z-20 flex justify-center items-end gap-4 px-8 pb-2 pointer-events-none">
       {visible.map(img => {
@@ -18,18 +40,14 @@ function FooterImages({ images }: { images: FooterImage[] }) {
             src={img.imageUrl}
             alt={img.altText || ''}
             className="h-16 md:h-20 object-contain rounded opacity-80 hover:opacity-100 transition-opacity"
-            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+            onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
           />
         );
         return (
           <div key={img.id} className="pointer-events-auto">
             {img.linkUrl ? (
-              <a href={img.linkUrl} target="_blank" rel="noopener noreferrer">
-                {inner}
-              </a>
-            ) : (
-              inner
-            )}
+              <a href={img.linkUrl} target="_blank" rel="noopener noreferrer">{inner}</a>
+            ) : inner}
           </div>
         );
       })}
@@ -38,20 +56,22 @@ function FooterImages({ images }: { images: FooterImage[] }) {
 }
 
 // ---------------------------------------------------------------------------
-// Logo helper
+// Logo helper — size driven by layout.logoSize
 // ---------------------------------------------------------------------------
-function PageLogo({ className = 'w-16 h-16 md:w-20 md:h-20' }: { className?: string }) {
+function PageLogo() {
   const { state } = useStore();
+  const size = state.layout.logoSize;
   if (state.settings.logo) {
     return (
       <img
         src={state.settings.logo}
         alt="Logo"
-        className={`${className} object-contain`}
+        style={{ width: size, height: size }}
+        className="object-contain"
       />
     );
   }
-  return <TriangleLogo className={className} color="var(--color-accent)" />;
+  return <TriangleLogo className="" style={{ width: size, height: size }} color="var(--color-accent)" />;
 }
 
 // ---------------------------------------------------------------------------
@@ -59,58 +79,112 @@ function PageLogo({ className = 'w-16 h-16 md:w-20 md:h-20' }: { className?: str
 // ---------------------------------------------------------------------------
 export function PageCover() {
   const { state } = useStore();
-  const { menu, settings, footerImages } = state;
+  const { menu, settings, footerImages, layout } = state;
+  const { logoPosition, logoSize } = layout;
+  const accent = settings.accentColor;
+
+  const hasLogo = logoPosition !== 'hidden';
+  const reservedTop = hasLogo ? logoSize + 28 : 0;
+
+  const cardBorder = coverCardBorderValue(layout, accent);
 
   return (
     <div className="w-full h-full flex flex-col overflow-y-auto relative">
-      {/* Top-left logo */}
-      <div className="absolute top-6 left-6 z-10">
-        <PageLogo className="w-14 h-14 md:w-16 md:h-16" />
-      </div>
-
-      {/* Main content — vertically centered in the visible area */}
-      <div className="flex-grow flex flex-col items-center justify-center px-6 pt-20 pb-16 md:px-12">
-        {/* Title — restricted width so it never overflows */}
-        <h1
-          className="font-heading text-4xl sm:text-5xl md:text-6xl text-accent mb-8 tracking-widest uppercase text-center w-full"
+      {/* Logo — absolutely positioned */}
+      {hasLogo && (
+        <div
+          className="absolute z-10"
           style={{
+            top: 20,
+            ...(logoPosition === 'top-left' && { left: 20 }),
+            ...(logoPosition === 'top-center' && { left: '50%', transform: 'translateX(-50%)' }),
+            ...(logoPosition === 'top-right' && { right: 20 }),
+          }}
+        >
+          <PageLogo />
+        </div>
+      )}
+
+      {/* Main content */}
+      <div
+        className="flex-grow flex flex-col items-center justify-center"
+        style={{
+          paddingLeft: `${layout.pagePaddingH}rem`,
+          paddingRight: `${layout.pagePaddingH}rem`,
+          paddingTop: `${Math.max(reservedTop, layout.pagePaddingV * 16)}px`,
+          paddingBottom: `${layout.pagePaddingV}rem`,
+        }}
+      >
+        {/* Title */}
+        <h1
+          className="font-heading text-accent uppercase text-center"
+          style={{
+            fontSize: `${layout.coverTitleSize}rem`,
+            letterSpacing: `${layout.headingLetterSpacing}em`,
             textShadow: '0 2px 24px rgba(0,0,0,0.6)',
-            maxWidth: '34rem',
+            marginBottom: `${layout.coverCardPaddingV}rem`,
             lineHeight: 1.1,
+            maxWidth: `${layout.coverCardMaxWidth}rem`,
+            width: '100%',
           }}
         >
           {settings.title}
         </h1>
 
-        {/* Rules card — narrower, more readable */}
+        {/* Rules card */}
         <div
-          className="w-full bg-black/20 backdrop-blur-sm"
+          className="w-full backdrop-blur-sm"
           style={{
-            maxWidth: '32rem',
-            border: '1px solid rgba(var(--accent-rgb, 212,168,67),0.3)',
-            padding: 'clamp(1.5rem, 4vw, 2.5rem)',
+            maxWidth: `${layout.coverCardMaxWidth}rem`,
+            padding: `${layout.coverCardPaddingV}rem ${layout.coverCardPaddingH}rem`,
+            background: `rgba(0,0,0,${layout.coverCardBgOpacity / 100})`,
+            border: cardBorder,
+            borderRadius: `${layout.coverCardRadius}px`,
           }}
         >
-          <h2 className="font-heading text-lg md:text-xl text-accent mb-6 tracking-[0.22em] uppercase text-center">
+          <h2
+            className="font-heading text-accent uppercase text-center"
+            style={{
+              fontSize: `${layout.headingSize * 0.8}em`,
+              letterSpacing: `${layout.headingLetterSpacing}em`,
+              marginBottom: `${layout.coverCardPaddingV * 0.6}rem`,
+            }}
+          >
             Componi tu il menù
           </h2>
 
-          <ul className="space-y-3 mb-6">
+          <ul style={{ marginBottom: `${layout.coverCardPaddingV * 0.5}rem` }}>
             {menu.rules.map((rule, idx) => (
-              <li key={idx} className="flex items-start gap-3">
-                <span className="text-accent font-bold mt-0.5 shrink-0 text-lg leading-snug">·</span>
-                <span className="font-body text-sm md:text-base leading-snug" style={{ opacity: 'var(--text-opacity)' }}>
+              <li key={idx} className="flex items-start gap-3" style={{ marginBottom: '0.6em' }}>
+                <span className="text-accent font-bold shrink-0 text-lg leading-snug">·</span>
+                <span
+                  className="font-body leading-snug"
+                  style={{
+                    fontSize: `${layout.itemNameSize * 0.88}em`,
+                    opacity: 'var(--text-opacity)',
+                  }}
+                >
                   {rule}
                 </span>
               </li>
             ))}
           </ul>
 
-          <div className="h-px w-full bg-accent/20 mb-6" />
+          <div
+            className="w-full"
+            style={{
+              height: 1,
+              background: hexToRgba(accent, 0.2),
+              marginBottom: `${layout.coverCardPaddingV * 0.5}rem`,
+            }}
+          />
 
           <p
             className="font-body leading-relaxed text-center whitespace-pre-line"
-            style={{ opacity: 'var(--text-opacity)', fontSize: '0.78em' }}
+            style={{
+              opacity: 'var(--text-opacity)',
+              fontSize: `${layout.itemDescSize * 0.9}em`,
+            }}
           >
             {menu.rulesExplanation}
           </p>
@@ -127,10 +201,18 @@ export function PageCover() {
 // ---------------------------------------------------------------------------
 export function PageMainMenu() {
   const { state } = useStore();
-  const { menu, footerImages } = state;
+  const { menu, settings, footerImages, layout } = state;
+  const accent = settings.accentColor;
+
+  const outerPad: React.CSSProperties = {
+    paddingLeft: `${layout.pagePaddingH}rem`,
+    paddingRight: `${layout.pagePaddingH}rem`,
+    paddingTop: `${layout.pagePaddingV}rem`,
+    paddingBottom: `${layout.pagePaddingV + 2}rem`,
+  };
 
   return (
-    <div className="w-full h-full flex flex-col p-8 md:p-12 lg:p-16 overflow-y-auto relative pb-20">
+    <div className="w-full h-full flex flex-col overflow-y-auto relative" style={outerPad}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 flex-grow">
         {/* Left column */}
         <div className="flex flex-col gap-10">
@@ -152,13 +234,28 @@ export function PageMainMenu() {
           </div>
 
           {/* Pricing recap */}
-          <div className="border border-accent/20 p-6 md:p-8 bg-black/10 mt-auto">
-            <h3 className="font-heading text-lg text-accent mb-5 tracking-[0.15em] uppercase text-center">
+          <div
+            className="mt-auto"
+            style={{
+              border: `1px solid ${hexToRgba(accent, 0.2)}`,
+              padding: `${layout.pagePaddingV * 0.6}rem ${layout.pagePaddingH * 0.5}rem`,
+              background: 'rgba(0,0,0,0.10)',
+              borderRadius: `${layout.frameBorderRadius}px`,
+            }}
+          >
+            <h3
+              className="font-heading text-accent uppercase text-center"
+              style={{
+                fontSize: `${layout.headingSize * 0.65}em`,
+                letterSpacing: `${layout.headingLetterSpacing}em`,
+                marginBottom: `${layout.itemGapPx * 0.25}px`,
+              }}
+            >
               Componi tu il menù
             </h3>
-            <ul className="space-y-2.5 text-sm font-body" style={{ opacity: 'var(--text-opacity)' }}>
+            <ul className="font-body" style={{ opacity: 'var(--text-opacity)', fontSize: `${layout.itemDescSize}em` }}>
               {menu.rules.slice(0, 4).map((rule, idx) => (
-                <li key={idx} className="flex items-start gap-2">
+                <li key={idx} className="flex items-start gap-2" style={{ marginBottom: '0.5em' }}>
                   <span className="text-accent font-bold shrink-0">·</span>
                   <span>{rule}</span>
                 </li>
@@ -178,12 +275,47 @@ export function PageMainMenu() {
 // ---------------------------------------------------------------------------
 export function PageAdditions() {
   const { state } = useStore();
-  const { menu, footerImages } = state;
+  const { menu, settings, footerImages, layout } = state;
+  const accent = settings.accentColor;
+  const frameBorder = frameBorderValue(layout, accent);
+
+  const outerPad: React.CSSProperties = {
+    paddingLeft: `${layout.pagePaddingH}rem`,
+    paddingRight: `${layout.pagePaddingH}rem`,
+    paddingTop: `${layout.pagePaddingV}rem`,
+    paddingBottom: `${layout.pagePaddingV + 2}rem`,
+  };
+
+  const frameStyle: React.CSSProperties = {
+    border: frameBorder,
+    borderRadius: `${layout.frameBorderRadius}px`,
+    padding: `${layout.pagePaddingV * 0.6}rem ${layout.pagePaddingH * 0.4}rem`,
+    position: 'relative',
+  };
+
+  const frameHeadingStyle: React.CSSProperties = {
+    position: 'absolute',
+    top: 0,
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    backgroundColor: 'var(--color-primary)',
+    padding: '0 1.5rem',
+  };
 
   return (
-    <div className="w-full h-full flex flex-col p-8 md:p-12 lg:p-16 overflow-y-auto relative pb-20">
-      <div className="text-center mb-10 md:mb-14">
-        <h1 className="font-heading text-4xl md:text-5xl text-accent tracking-[0.2em] uppercase inline-block border-b border-accent/50 pb-3 px-10">
+    <div className="w-full h-full flex flex-col overflow-y-auto relative" style={outerPad}>
+      <div className="text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
+        <h1
+          className="font-heading text-accent uppercase inline-block"
+          style={{
+            fontSize: `${layout.headingSize * 1.1}em`,
+            letterSpacing: `${layout.headingLetterSpacing}em`,
+            borderBottom: `1px solid ${hexToRgba(accent, 0.5)}`,
+            paddingBottom: '0.35em',
+            paddingLeft: `${layout.pagePaddingH * 0.4}rem`,
+            paddingRight: `${layout.pagePaddingH * 0.4}rem`,
+          }}
+        >
           Aggiunte al Menù
         </h1>
       </div>
@@ -191,22 +323,30 @@ export function PageAdditions() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 flex-grow">
         {/* Left column */}
         <div className="flex flex-col gap-10">
-          {/* Contorni */}
-          <div className="border border-accent/30 p-8 relative">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-6" style={{ backgroundColor: 'var(--color-primary)' }}>
-              <h2 className="font-heading text-xl md:text-2xl text-accent tracking-[0.2em] uppercase">Contorni</h2>
+          <div style={frameStyle}>
+            <div style={frameHeadingStyle}>
+              <h2
+                className="font-heading text-accent uppercase"
+                style={{ fontSize: `${layout.headingSize * 0.85}em`, letterSpacing: `${layout.headingLetterSpacing}em` }}
+              >
+                Contorni
+              </h2>
             </div>
-            <div className="mt-4">
+            <div style={{ marginTop: `${layout.itemGapPx * 0.3}px` }}>
               {menu.contorni.map(item => <MenuListItem key={item.id} item={item} />)}
             </div>
           </div>
 
-          {/* Menu Baby */}
-          <div className="border border-accent/30 p-8 relative">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-6" style={{ backgroundColor: 'var(--color-primary)' }}>
-              <h2 className="font-heading text-xl md:text-2xl text-accent tracking-[0.2em] uppercase">Menu Baby</h2>
+          <div style={frameStyle}>
+            <div style={frameHeadingStyle}>
+              <h2
+                className="font-heading text-accent uppercase"
+                style={{ fontSize: `${layout.headingSize * 0.85}em`, letterSpacing: `${layout.headingLetterSpacing}em` }}
+              >
+                Menu Baby
+              </h2>
             </div>
-            <div className="mt-4">
+            <div style={{ marginTop: `${layout.itemGapPx * 0.3}px` }}>
               {menu.menuBaby.map(item => <MenuListItem key={item.id} item={item} />)}
             </div>
           </div>
@@ -229,23 +369,48 @@ export function PageAdditions() {
 // ---------------------------------------------------------------------------
 export function PageSpecial() {
   const { state } = useStore();
-  const { menu, settings, footerImages } = state;
+  const { menu, settings, footerImages, layout } = state;
+  const accent = settings.accentColor;
 
-  // Special page uses a very dark variant of the primary color OR pure black
-  // We keep it near-black to preserve the dramatic contrast of the Special page
   const specialBg = blendWithBlack(settings.primaryColor, 0.15);
+
+  const outerPad: React.CSSProperties = {
+    paddingLeft: `${layout.pagePaddingH}rem`,
+    paddingRight: `${layout.pagePaddingH}rem`,
+    paddingTop: `${layout.pagePaddingV}rem`,
+    paddingBottom: `${layout.pagePaddingV + 2}rem`,
+  };
 
   return (
     <div
-      className="w-full h-full flex flex-col items-center p-8 md:p-12 lg:p-16 overflow-y-auto relative pb-20"
-      style={{ backgroundColor: specialBg }}
+      className="w-full h-full flex flex-col items-center overflow-y-auto relative"
+      style={{ backgroundColor: specialBg, ...outerPad }}
     >
       {/* Logo + title */}
-      <div className="flex flex-col items-center mb-10 md:mb-14">
-        <PageLogo className="w-14 h-14 md:w-18 md:h-18 mb-5" />
+      <div className="flex flex-col items-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
+        <div style={{ width: layout.logoSize * 0.85, height: layout.logoSize * 0.85, marginBottom: '1.2rem' }}>
+          {settings.logo ? (
+            <img
+              src={settings.logo}
+              alt="Logo"
+              style={{ width: '100%', height: '100%' }}
+              className="object-contain"
+            />
+          ) : (
+            <TriangleLogo
+              className=""
+              style={{ width: '100%', height: '100%' }}
+              color="var(--color-accent)"
+            />
+          )}
+        </div>
         <h1
-          className="font-heading text-5xl md:text-6xl text-accent tracking-[0.35em] uppercase"
-          style={{ textShadow: '0 0 30px rgba(212,168,67,0.4)' }}
+          className="font-heading text-accent uppercase"
+          style={{
+            fontSize: `${layout.headingSize * 1.6}em`,
+            letterSpacing: `0.35em`,
+            textShadow: `0 0 30px ${hexToRgba(accent, 0.4)}`,
+          }}
         >
           Special
         </h1>
@@ -257,10 +422,20 @@ export function PageSpecial() {
       </div>
 
       {/* Footer note */}
-      <div className="mt-12 pt-8 border-t border-accent/20 max-w-3xl w-full text-center">
+      <div
+        className="max-w-3xl w-full text-center"
+        style={{
+          marginTop: `${layout.pagePaddingV}rem`,
+          paddingTop: `${layout.pagePaddingV * 0.5}rem`,
+          borderTop: `1px solid ${hexToRgba(accent, 0.2)}`,
+        }}
+      >
         <p
-          className="font-body text-xs md:text-sm leading-loose tracking-wider"
-          style={{ opacity: 'var(--text-opacity)', fontSize: '0.78em' }}
+          className="font-body leading-loose tracking-wider"
+          style={{
+            opacity: 'var(--text-opacity)',
+            fontSize: `${layout.itemDescSize * 0.9}em`,
+          }}
         >
           {menu.specialFooter}
         </p>
@@ -279,10 +454,7 @@ function blendWithBlack(hex: string, lightness: number): string {
     const r = parseInt(hex.slice(1, 3), 16);
     const g = parseInt(hex.slice(3, 5), 16);
     const b = parseInt(hex.slice(5, 7), 16);
-    const nr = Math.round(r * lightness);
-    const ng = Math.round(g * lightness);
-    const nb = Math.round(b * lightness);
-    return `rgb(${nr},${ng},${nb})`;
+    return `rgb(${Math.round(r * lightness)},${Math.round(g * lightness)},${Math.round(b * lightness)})`;
   } catch {
     return '#0a0a0a';
   }

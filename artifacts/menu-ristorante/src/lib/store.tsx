@@ -44,10 +44,46 @@ export interface SettingsData {
   fontSizeMultiplier: number;
 }
 
+// ---------------------------------------------------------------------------
+// Layout settings — controls every visual dimension of the menu pages
+// ---------------------------------------------------------------------------
+export interface LayoutSettings {
+  // ── Cover page ──
+  logoPosition: 'top-left' | 'top-center' | 'top-right' | 'hidden';
+  logoSize: number;             // px 32–120
+  coverTitleSize: number;       // rem 1.5–5
+  coverCardMaxWidth: number;    // rem 16–52
+  coverCardPaddingH: number;    // rem 1–5
+  coverCardPaddingV: number;    // rem 1–4
+  coverCardBgOpacity: number;   // 0–70 (%)
+  coverCardBorderStyle: 'solid' | 'dashed' | 'double' | 'none';
+  coverCardBorderWidth: number; // 1–4
+  coverCardRadius: number;      // px 0–24
+  // ── All pages ──
+  pagePaddingH: number;         // rem 1–8
+  pagePaddingV: number;         // rem 1–6
+  // ── Section headings ──
+  headingSize: number;          // em 0.8–2.2
+  headingLetterSpacing: number; // em 0.05–0.5
+  // ── Menu items ──
+  itemNameSize: number;         // em 0.8–1.6
+  itemDescSize: number;         // em 0.6–1.1
+  itemGapPx: number;            // px 8–48
+  showPrices: boolean;
+  // ── Frames (bordered boxes in Aggiunte) ──
+  frameBorderStyle: 'solid' | 'dashed' | 'none';
+  frameBorderRadius: number;    // px 0–20
+  // ── Navigation ──
+  showArrows: boolean;
+  showDots: boolean;
+  arrowSize: 'sm' | 'md' | 'lg';
+}
+
 export interface StoreState {
   menu: MenuData;
   settings: SettingsData;
   footerImages: FooterImage[];
+  layout: LayoutSettings;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,6 +173,38 @@ const defaultSettings: SettingsData = {
   fontSizeMultiplier: 1,
 };
 
+export const defaultLayout: LayoutSettings = {
+  // Cover
+  logoPosition: 'top-left',
+  logoSize: 64,
+  coverTitleSize: 3.5,
+  coverCardMaxWidth: 32,
+  coverCardPaddingH: 2,
+  coverCardPaddingV: 2,
+  coverCardBgOpacity: 20,
+  coverCardBorderStyle: 'solid',
+  coverCardBorderWidth: 1,
+  coverCardRadius: 0,
+  // Pages
+  pagePaddingH: 3,
+  pagePaddingV: 3,
+  // Headings
+  headingSize: 1.5,
+  headingLetterSpacing: 0.2,
+  // Items
+  itemNameSize: 1.15,
+  itemDescSize: 0.8,
+  itemGapPx: 24,
+  showPrices: true,
+  // Frames
+  frameBorderStyle: 'solid',
+  frameBorderRadius: 0,
+  // Navigation
+  showArrows: true,
+  showDots: true,
+  arrowSize: 'md',
+};
+
 // ---------------------------------------------------------------------------
 // Runtime validation
 // ---------------------------------------------------------------------------
@@ -174,6 +242,7 @@ interface StoreContextType {
   updateMenu: (updater: (prev: MenuData) => MenuData) => void;
   updateSettings: (updater: (prev: SettingsData) => SettingsData) => void;
   updateFooterImages: (updater: (prev: FooterImage[]) => FooterImage[]) => void;
+  updateLayout: (updater: (prev: LayoutSettings) => LayoutSettings) => void;
   resetToDefaults: () => void;
 }
 
@@ -193,6 +262,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const parsed = JSON.parse(saved);
         const pm = parsed.menu ?? {};
         const ps = parsed.settings ?? {};
+        const pl = parsed.layout ?? {};
         return {
           menu: {
             ...defaultMenu,
@@ -210,33 +280,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           },
           settings: { ...defaultSettings, ...ps },
           footerImages: safeFooterImages(parsed.footerImages),
+          layout: { ...defaultLayout, ...pl },
         };
       }
     } catch (e) {
       console.warn('Failed to load menu from localStorage, using defaults:', e);
     }
-    return { menu: defaultMenu, settings: defaultSettings, footerImages: [] };
+    return { menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout };
   });
 
   useEffect(() => {
-    // Apply CSS variables
     const root = document.documentElement;
     const s = state.settings;
     root.style.setProperty('--color-primary', s.primaryColor);
     root.style.setProperty('--color-accent', s.accentColor);
     root.style.setProperty('--color-text', s.textColor);
     root.style.setProperty('--text-opacity', String(s.textOpacity / 100));
-    // fontHeading/fontBody are already full CSS font-family strings like "'Playfair Display', serif"
     root.style.setProperty('--app-font-heading', s.fontHeading);
     root.style.setProperty('--app-font-body', s.fontBody);
     root.style.setProperty('--font-size-multiplier', String(s.fontSizeMultiplier));
+    // Derived accent colours with opacity (for borders / backgrounds)
+    try {
+      const h = s.accentColor;
+      const r = parseInt(h.slice(1, 3), 16);
+      const g = parseInt(h.slice(3, 5), 16);
+      const b = parseInt(h.slice(5, 7), 16);
+      root.style.setProperty('--color-accent-10', `rgba(${r},${g},${b},0.10)`);
+      root.style.setProperty('--color-accent-20', `rgba(${r},${g},${b},0.20)`);
+      root.style.setProperty('--color-accent-30', `rgba(${r},${g},${b},0.30)`);
+      root.style.setProperty('--color-accent-50', `rgba(${r},${g},${b},0.50)`);
+    } catch { /* ignore invalid hex */ }
   }, [state.settings]);
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
-      // QuotaExceededError — keep in-memory state, skip persistence
       console.warn('localStorage write failed (quota exceeded):', e);
     }
   }, [state]);
@@ -253,12 +332,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState(prev => ({ ...prev, footerImages: updater(prev.footerImages) }));
   }, []);
 
+  const updateLayout = useCallback((updater: (prev: LayoutSettings) => LayoutSettings) => {
+    setState(prev => ({ ...prev, layout: updater(prev.layout) }));
+  }, []);
+
   const resetToDefaults = useCallback(() => {
-    setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [] });
+    setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout });
   }, []);
 
   return (
-    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, resetToDefaults }}>
+    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, resetToDefaults }}>
       {children}
     </StoreContext.Provider>
   );

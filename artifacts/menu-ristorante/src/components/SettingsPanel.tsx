@@ -14,7 +14,7 @@ import {
   Pipette,
   Upload,
 } from 'lucide-react';
-import { useStore, MenuItem, MenuData, FooterImage } from '../lib/store';
+import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings } from '../lib/store';
 import * as Tabs from '@radix-ui/react-tabs';
 
 // ---------------------------------------------------------------------------
@@ -173,6 +173,7 @@ function SettingsContent() {
           { value: 'testi', label: 'Stile' },
           { value: 'portate', label: 'Portate' },
           { value: 'footer', label: 'Footer' },
+          { value: 'layout', label: 'Layout' },
         ].map(tab => (
           <Tabs.Trigger
             key={tab.value}
@@ -200,6 +201,7 @@ function SettingsContent() {
         <Tabs.Content value="testi"><TabTesti /></Tabs.Content>
         <Tabs.Content value="portate"><TabPortate /></Tabs.Content>
         <Tabs.Content value="footer"><TabFooter /></Tabs.Content>
+        <Tabs.Content value="layout"><TabLayout /></Tabs.Content>
       </div>
     </Tabs.Root>
   );
@@ -1067,6 +1069,379 @@ function TabFooter() {
         <Plus className="w-4 h-4" />
         Aggiungi immagine footer
       </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tab 5 — Layout
+// ---------------------------------------------------------------------------
+
+/** Collapsible group inside the Layout tab */
+function LayoutSection({
+  title,
+  children,
+  defaultOpen = false,
+}: {
+  title: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center justify-between px-5 py-3.5 text-left transition-colors"
+        style={{ background: open ? '#1f1f1f' : '#1a1a1a' }}
+      >
+        <span className="text-sm font-semibold text-white tracking-wide">{title}</span>
+        {open ? <ChevronUp className="w-4 h-4 text-zinc-500" /> : <ChevronDown className="w-4 h-4 text-zinc-500" />}
+      </button>
+      {open && (
+        <div className="p-5 space-y-5" style={{ background: '#111' }}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Slider with live value label */
+function SliderRow({
+  label,
+  value,
+  min,
+  max,
+  step,
+  display,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  display?: string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <Field label={`${label}: ${display ?? value}`}>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={e => onChange(parseFloat(e.target.value))}
+        className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
+        style={{ accentColor: 'var(--color-accent)' }}
+      />
+    </Field>
+  );
+}
+
+/** Horizontal radio pill group */
+function RadioPills<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map(o => (
+        <button
+          key={o.value}
+          onClick={() => onChange(o.value)}
+          className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+          style={
+            value === o.value
+              ? { background: 'var(--color-accent)', color: '#000' }
+              : { background: '#1a1a1a', color: 'rgba(255,255,255,0.55)', border: '1px solid rgba(255,255,255,0.1)' }
+          }
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Toggle switch */
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex items-center gap-3 cursor-pointer select-none">
+      <div
+        className="relative w-10 h-5 rounded-full transition-colors"
+        style={{ background: checked ? 'var(--color-accent)' : '#333' }}
+        onClick={() => onChange(!checked)}
+      >
+        <div
+          className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform"
+          style={{ transform: checked ? 'translateX(1.25rem)' : 'translateX(0.125rem)' }}
+        />
+      </div>
+      <span className="text-sm text-zinc-300">{label}</span>
+    </label>
+  );
+}
+
+function TabLayout() {
+  const { state, updateLayout } = useStore();
+  const L = state.layout;
+  const upd = <K extends keyof LayoutSettings>(key: K, val: LayoutSettings[K]) =>
+    updateLayout(prev => ({ ...prev, [key]: val }));
+
+  return (
+    <div className="space-y-3 pb-10">
+      {/* ── Cover — Logo ── */}
+      <LayoutSection title="Cover — Logo" defaultOpen>
+        <Field label="Posizione logo">
+          <RadioPills
+            options={[
+              { value: 'top-left', label: '↖ Sinistra' },
+              { value: 'top-center', label: '↑ Centro' },
+              { value: 'top-right', label: '↗ Destra' },
+              { value: 'hidden', label: 'Nascosto' },
+            ]}
+            value={L.logoPosition}
+            onChange={v => upd('logoPosition', v)}
+          />
+        </Field>
+        <SliderRow
+          label="Dimensione logo"
+          value={L.logoSize}
+          min={32}
+          max={120}
+          step={4}
+          display={`${L.logoSize}px`}
+          onChange={v => upd('logoSize', v)}
+        />
+      </LayoutSection>
+
+      {/* ── Cover — Titolo ── */}
+      <LayoutSection title="Cover — Titolo">
+        <SliderRow
+          label="Grandezza titolo"
+          value={L.coverTitleSize}
+          min={1.5}
+          max={6}
+          step={0.25}
+          display={`${L.coverTitleSize}rem`}
+          onChange={v => upd('coverTitleSize', v)}
+        />
+      </LayoutSection>
+
+      {/* ── Cover — Riquadro regole ── */}
+      <LayoutSection title="Cover — Riquadro regole">
+        <SliderRow
+          label="Larghezza massima"
+          value={L.coverCardMaxWidth}
+          min={16}
+          max={52}
+          step={1}
+          display={`${L.coverCardMaxWidth}rem`}
+          onChange={v => upd('coverCardMaxWidth', v)}
+        />
+        <div className="grid grid-cols-2 gap-4">
+          <SliderRow
+            label="Padding orizzontale"
+            value={L.coverCardPaddingH}
+            min={1}
+            max={5}
+            step={0.25}
+            display={`${L.coverCardPaddingH}rem`}
+            onChange={v => upd('coverCardPaddingH', v)}
+          />
+          <SliderRow
+            label="Padding verticale"
+            value={L.coverCardPaddingV}
+            min={1}
+            max={4}
+            step={0.25}
+            display={`${L.coverCardPaddingV}rem`}
+            onChange={v => upd('coverCardPaddingV', v)}
+          />
+        </div>
+        <SliderRow
+          label="Opacità sfondo riquadro"
+          value={L.coverCardBgOpacity}
+          min={0}
+          max={70}
+          step={5}
+          display={`${L.coverCardBgOpacity}%`}
+          onChange={v => upd('coverCardBgOpacity', v)}
+        />
+        <Field label="Stile bordo">
+          <RadioPills
+            options={[
+              { value: 'solid', label: 'Continuo' },
+              { value: 'dashed', label: 'Tratteggiato' },
+              { value: 'double', label: 'Doppio' },
+              { value: 'none', label: 'Nessuno' },
+            ]}
+            value={L.coverCardBorderStyle}
+            onChange={v => upd('coverCardBorderStyle', v)}
+          />
+        </Field>
+        {L.coverCardBorderStyle !== 'none' && (
+          <SliderRow
+            label="Spessore bordo"
+            value={L.coverCardBorderWidth}
+            min={1}
+            max={4}
+            step={1}
+            display={`${L.coverCardBorderWidth}px`}
+            onChange={v => upd('coverCardBorderWidth', v)}
+          />
+        )}
+        <SliderRow
+          label="Arrotondamento angoli"
+          value={L.coverCardRadius}
+          min={0}
+          max={24}
+          step={2}
+          display={`${L.coverCardRadius}px`}
+          onChange={v => upd('coverCardRadius', v)}
+        />
+      </LayoutSection>
+
+      {/* ── Margini pagine ── */}
+      <LayoutSection title="Margini di tutte le pagine">
+        <div className="grid grid-cols-2 gap-4">
+          <SliderRow
+            label="Margine laterale"
+            value={L.pagePaddingH}
+            min={1}
+            max={8}
+            step={0.25}
+            display={`${L.pagePaddingH}rem`}
+            onChange={v => upd('pagePaddingH', v)}
+          />
+          <SliderRow
+            label="Margine verticale"
+            value={L.pagePaddingV}
+            min={1}
+            max={6}
+            step={0.25}
+            display={`${L.pagePaddingV}rem`}
+            onChange={v => upd('pagePaddingV', v)}
+          />
+        </div>
+      </LayoutSection>
+
+      {/* ── Intestazioni sezioni ── */}
+      <LayoutSection title="Intestazioni sezioni">
+        <SliderRow
+          label="Dimensione testo"
+          value={L.headingSize}
+          min={0.8}
+          max={2.4}
+          step={0.05}
+          display={`${L.headingSize.toFixed(2)}em`}
+          onChange={v => upd('headingSize', v)}
+        />
+        <SliderRow
+          label="Spaziatura lettere"
+          value={L.headingLetterSpacing}
+          min={0.05}
+          max={0.5}
+          step={0.025}
+          display={`${L.headingLetterSpacing.toFixed(3)}em`}
+          onChange={v => upd('headingLetterSpacing', v)}
+        />
+      </LayoutSection>
+
+      {/* ── Voci di menù ── */}
+      <LayoutSection title="Voci di menù">
+        <SliderRow
+          label="Grandezza nome piatto"
+          value={L.itemNameSize}
+          min={0.7}
+          max={1.6}
+          step={0.05}
+          display={`${L.itemNameSize.toFixed(2)}em`}
+          onChange={v => upd('itemNameSize', v)}
+        />
+        <SliderRow
+          label="Grandezza descrizione"
+          value={L.itemDescSize}
+          min={0.6}
+          max={1.1}
+          step={0.05}
+          display={`${L.itemDescSize.toFixed(2)}em`}
+          onChange={v => upd('itemDescSize', v)}
+        />
+        <SliderRow
+          label="Spaziatura tra i piatti"
+          value={L.itemGapPx}
+          min={8}
+          max={48}
+          step={2}
+          display={`${L.itemGapPx}px`}
+          onChange={v => upd('itemGapPx', v)}
+        />
+        <Toggle
+          checked={L.showPrices}
+          onChange={v => upd('showPrices', v)}
+          label="Mostra prezzi nel menù"
+        />
+      </LayoutSection>
+
+      {/* ── Cornici sezioni ── */}
+      <LayoutSection title="Cornici sezioni (Aggiunte)">
+        <Field label="Stile cornice">
+          <RadioPills
+            options={[
+              { value: 'solid', label: 'Continua' },
+              { value: 'dashed', label: 'Tratteggiata' },
+              { value: 'none', label: 'Nessuna' },
+            ]}
+            value={L.frameBorderStyle}
+            onChange={v => upd('frameBorderStyle', v)}
+          />
+        </Field>
+        <SliderRow
+          label="Arrotondamento angoli"
+          value={L.frameBorderRadius}
+          min={0}
+          max={20}
+          step={2}
+          display={`${L.frameBorderRadius}px`}
+          onChange={v => upd('frameBorderRadius', v)}
+        />
+      </LayoutSection>
+
+      {/* ── Navigazione ── */}
+      <LayoutSection title="Navigazione">
+        <Toggle
+          checked={L.showArrows}
+          onChange={v => upd('showArrows', v)}
+          label="Mostra frecce di navigazione"
+        />
+        <Toggle
+          checked={L.showDots}
+          onChange={v => upd('showDots', v)}
+          label="Mostra indicatori pagina (pallini)"
+        />
+        {L.showArrows && (
+          <Field label="Dimensione frecce">
+            <RadioPills
+              options={[
+                { value: 'sm', label: 'Piccole' },
+                { value: 'md', label: 'Medie' },
+                { value: 'lg', label: 'Grandi' },
+              ]}
+              value={L.arrowSize}
+              onChange={v => upd('arrowSize', v)}
+            />
+          </Field>
+        )}
+      </LayoutSection>
     </div>
   );
 }

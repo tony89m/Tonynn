@@ -1,12 +1,21 @@
 import React from 'react';
 
-export function TriangleLogo({ className = "", color = "currentColor" }: { className?: string, color?: string }) {
+export function TriangleLogo({
+  className = '',
+  color = 'currentColor',
+  style,
+}: {
+  className?: string;
+  color?: string;
+  style?: React.CSSProperties;
+}) {
   return (
-    <svg 
-      viewBox="0 0 100 100" 
-      fill="none" 
+    <svg
+      viewBox="0 0 100 100"
+      fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
+      style={style}
     >
       <path 
         d="M50 10 L90 85 L10 85 Z" 
