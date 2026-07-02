@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import {
   Settings as SettingsIcon,
   X,
@@ -11,6 +11,8 @@ import {
   ChevronDown,
   ChevronUp,
   AlertTriangle,
+  Pipette,
+  Upload,
 } from 'lucide-react';
 import { useStore, MenuItem, MenuData, FooterImage } from '../lib/store';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -236,6 +238,191 @@ function TextInput({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Image Color Picker modal
+// ---------------------------------------------------------------------------
+function ImageColorPicker({
+  onColorPicked,
+  onClose,
+}: {
+  onColorPicked: (hex: string) => void;
+  onClose: () => void;
+}) {
+  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
+  const [hoveredColor, setHoveredColor] = useState<string>('#888888');
+  // null = pointer not yet moved over image → loupe hidden
+  const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  // Cached ImageData so we never redraw on every mousemove
+  const imageDataCache = useRef<ImageData | null>(null);
+
+  // Keyboard: Escape closes the modal
+  React.useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onClose]);
+
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Reset cache when a new image is loaded
+    imageDataCache.current = null;
+    setCursorPos(null);
+    const reader = new FileReader();
+    reader.onloadend = () => setImageDataUrl(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  // Draw image to canvas once after it loads, cache all pixel data
+  const handleImageLoad = useCallback(() => {
+    const img = imgRef.current;
+    const canvas = canvasRef.current;
+    if (!img || !canvas) return;
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(img, 0, 0);
+    imageDataCache.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  }, []);
+
+  // Sample from cached ImageData — O(1), no redraw
+  const sampleAt = useCallback((e: React.MouseEvent<HTMLImageElement>): string => {
+    const img = imgRef.current;
+    const canvas = canvasRef.current;
+    const cached = imageDataCache.current;
+    if (!img || !canvas || !cached) return '#888888';
+    const rect = img.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * (canvas.width - 1));
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * (canvas.height - 1));
+    const i = (y * canvas.width + x) * 4;
+    const d = cached.data;
+    return `#${d[i].toString(16).padStart(2, '0')}${d[i + 1].toString(16).padStart(2, '0')}${d[i + 2].toString(16).padStart(2, '0')}`;
+  }, []);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLImageElement>) => {
+    setHoveredColor(sampleAt(e));
+    setCursorPos({ x: e.clientX, y: e.clientY });
+  };
+
+  const handleClick = (e: React.MouseEvent<HTMLImageElement>) => {
+    onColorPicked(sampleAt(e));
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Seleziona colore da immagine"
+      className="fixed inset-0 z-[300] flex items-center justify-center"
+      style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(6px)' }}
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-lg max-h-[80vh] flex flex-col rounded-2xl overflow-hidden shadow-2xl"
+        style={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)' }}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="flex items-center gap-2.5">
+            <Pipette className="w-4 h-4 text-zinc-400" />
+            <span className="text-sm font-medium text-white">Cattura colore da immagine</span>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Chiudi"
+            className="p-1.5 rounded-full text-zinc-500 hover:text-white hover:bg-white/10 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-grow overflow-auto p-5 flex flex-col gap-4">
+          {!imageDataUrl ? (
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label="Scegli immagine dal dispositivo"
+              className="flex flex-col items-center justify-center py-16 rounded-xl cursor-pointer transition-colors hover:bg-white/5"
+              style={{ border: '2px dashed rgba(255,255,255,0.12)' }}
+              onClick={() => fileRef.current?.click()}
+              onKeyDown={e => e.key === 'Enter' && fileRef.current?.click()}
+            >
+              <Upload className="w-10 h-10 text-zinc-600 mb-3" />
+              <p className="text-sm text-zinc-400 font-medium">Tocca per scegliere un'immagine</p>
+              <p className="text-xs text-zinc-600 mt-1">dal tuo dispositivo</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <p className="text-xs text-zinc-500 text-center">
+                Passa il cursore sull'immagine e clicca per catturare il colore
+              </p>
+              <div className="relative rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.1)' }}>
+                {/* Hidden canvas — drawn once on load, used for pixel reads */}
+                <canvas ref={canvasRef} className="hidden" />
+                {/* Visible image */}
+                <img
+                  ref={imgRef}
+                  src={imageDataUrl}
+                  alt="Immagine per selezione colore"
+                  className="w-full object-contain rounded-xl select-none"
+                  style={{ cursor: 'crosshair', maxHeight: '45vh', display: 'block' }}
+                  onLoad={handleImageLoad}
+                  onMouseMove={handleMouseMove}
+                  onMouseLeave={() => setCursorPos(null)}
+                  onClick={handleClick}
+                />
+              </div>
+              {/* Color preview bar */}
+              <div className="flex items-center gap-3 px-2">
+                <div
+                  className="w-8 h-8 rounded-lg shrink-0 ring-1 ring-white/20 transition-colors"
+                  style={{ background: hoveredColor }}
+                />
+                <div>
+                  <p className="text-xs text-zinc-500">Colore sotto il cursore</p>
+                  <p className="text-sm font-mono text-white uppercase">{hoveredColor}</p>
+                </div>
+                <button
+                  onClick={() => { imageDataCache.current = null; setImageDataUrl(null); fileRef.current?.click(); }}
+                  className="ml-auto text-xs text-zinc-500 hover:text-white transition-colors underline underline-offset-2"
+                >
+                  Cambia immagine
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Floating loupe — only shown after first pointer-enter on image */}
+        {cursorPos && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed z-[400] flex flex-col items-center gap-1"
+            style={{ left: cursorPos.x + 18, top: cursorPos.y - 52, transform: 'translateY(-50%)' }}
+          >
+            <div
+              className="w-9 h-9 rounded-full ring-2 ring-white shadow-xl"
+              style={{ background: hoveredColor }}
+            />
+            <span className="text-[10px] font-mono text-white bg-black/80 px-1.5 py-0.5 rounded">
+              {hoveredColor.toUpperCase()}
+            </span>
+          </div>
+        )}
+
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+      </div>
+    </div>
+  );
+}
+
 function ColorPicker({
   value,
   onChange,
@@ -245,20 +432,37 @@ function ColorPicker({
   onChange: (v: string) => void;
   label: string;
 }) {
+  const [showImagePicker, setShowImagePicker] = useState(false);
+
   return (
-    <div className="flex items-center gap-3">
-      <input
-        type="color"
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        className="w-10 h-10 rounded-lg cursor-pointer border-0 p-0.5"
-        style={{ background: '#1a1a1a' }}
-      />
-      <div>
-        <p className="text-xs text-zinc-500">{label}</p>
-        <p className="text-sm text-white font-mono uppercase">{value}</p>
+    <>
+      <div className="flex items-center gap-3">
+        <input
+          type="color"
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          className="w-10 h-10 rounded-lg cursor-pointer border-0 p-0.5"
+          style={{ background: '#1a1a1a' }}
+        />
+        <div className="flex-grow">
+          <p className="text-xs text-zinc-500">{label}</p>
+          <p className="text-sm text-white font-mono uppercase">{value}</p>
+        </div>
+        <button
+          onClick={() => setShowImagePicker(true)}
+          title="Cattura colore da immagine"
+          className="p-2 rounded-lg text-zinc-500 hover:text-white hover:bg-white/10 transition-colors"
+        >
+          <Pipette className="w-4 h-4" />
+        </button>
       </div>
-    </div>
+      {showImagePicker && (
+        <ImageColorPicker
+          onColorPicked={hex => { onChange(hex); setShowImagePicker(false); }}
+          onClose={() => setShowImagePicker(false)}
+        />
+      )}
+    </>
   );
 }
 
@@ -514,6 +718,10 @@ function SectionEditor({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cleanup timer on unmount
+  React.useEffect(() => () => { if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current); }, []);
 
   const addItem = () => {
     const newItem: MenuItem = {
@@ -544,6 +752,12 @@ function SectionEditor({
       setConfirmDeleteId(null);
     } else {
       setConfirmDeleteId(id);
+      // auto-cancel after 3s — clear any previous timer first
+      if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
+      deleteTimerRef.current = setTimeout(() => {
+        setConfirmDeleteId(prev => (prev === id ? null : prev));
+        deleteTimerRef.current = null;
+      }, 3000);
     }
   };
 
@@ -557,137 +771,162 @@ function SectionEditor({
     });
   };
 
+  const hiddenCount = items.filter(i => !i.visible).length;
   const visibleCount = items.filter(i => i.visible).length;
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+      {/* Section header / toggle */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between px-5 py-4 transition-colors text-left"
-        style={{ background: '#1a1a1a' }}
+        style={{ background: isOpen ? '#1f1f1f' : '#1a1a1a' }}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <span className="font-medium text-white text-sm">{title}</span>
-          <span className="text-xs text-zinc-500 font-mono">
-            {visibleCount}/{items.length} visibili
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-xs text-zinc-500 font-mono bg-white/5 px-2 py-0.5 rounded-full">
+              {visibleCount} visibili
+            </span>
+            {hiddenCount > 0 && (
+              <span className="text-xs text-zinc-600 font-mono bg-zinc-800/60 px-2 py-0.5 rounded-full">
+                {hiddenCount} nascosti
+              </span>
+            )}
+          </div>
         </div>
         {isOpen ? (
-          <ChevronUp className="w-4 h-4 text-zinc-500" />
+          <ChevronUp className="w-4 h-4 text-zinc-500 shrink-0 ml-2" />
         ) : (
-          <ChevronDown className="w-4 h-4 text-zinc-500" />
+          <ChevronDown className="w-4 h-4 text-zinc-500 shrink-0 ml-2" />
         )}
       </button>
 
       {isOpen && (
-        <div className="p-4 space-y-3" style={{ background: '#111' }}>
+        <div className="p-3 space-y-2" style={{ background: '#111' }}>
           {items.map((item, idx) => (
             <div
               key={item.id}
-              className="rounded-lg p-4 transition-opacity"
+              className="rounded-lg overflow-hidden transition-all"
               style={{
                 background: '#1a1a1a',
-                border: '1px solid rgba(255,255,255,0.07)',
-                opacity: item.visible ? 1 : 0.5,
+                border: `1px solid ${confirmDeleteId === item.id ? 'rgba(239,68,68,0.35)' : 'rgba(255,255,255,0.07)'}`,
+                opacity: item.visible ? 1 : 0.55,
               }}
             >
-              <div className="flex gap-3">
-                <div className="flex-grow space-y-2.5">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={item.name}
-                      onChange={e => updateItem(item.id, 'name', e.target.value)}
-                      placeholder="Nome piatto"
-                      className="flex-grow rounded-md px-3 py-1.5 text-sm text-white focus:outline-none"
-                      style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
-                    />
-                    <input
-                      type="text"
-                      value={item.price}
-                      onChange={e => updateItem(item.id, 'price', e.target.value)}
-                      placeholder="Prezzo"
-                      className="w-20 rounded-md px-3 py-1.5 text-sm text-white focus:outline-none"
-                      style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
-                    />
-                  </div>
+              {/* Edit fields */}
+              <div className="p-3 space-y-2">
+                {/* Name + price row */}
+                <div className="flex gap-2">
                   <input
                     type="text"
-                    value={item.description}
-                    onChange={e => updateItem(item.id, 'description', e.target.value)}
-                    placeholder="Descrizione (opzionale)"
-                    className="w-full rounded-md px-3 py-1.5 text-xs text-zinc-400 focus:outline-none"
-                    style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.06)' }}
+                    value={item.name}
+                    onChange={e => updateItem(item.id, 'name', e.target.value)}
+                    placeholder="Nome piatto"
+                    className="flex-grow rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-white/20 transition"
+                    style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                  />
+                  <input
+                    type="text"
+                    value={item.price}
+                    onChange={e => updateItem(item.id, 'price', e.target.value)}
+                    placeholder="Prezzo"
+                    className="w-24 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-white/20 transition"
+                    style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
                   />
                 </div>
-
-                {/* Controls */}
-                <div className="flex flex-col items-center justify-between pl-3" style={{ borderLeft: '1px solid rgba(255,255,255,0.06)' }}>
-                  {/* Visibility + delete */}
-                  <div className="flex flex-col gap-1.5">
-                    <button
-                      onClick={() => updateItem(item.id, 'visible', !item.visible)}
-                      title={item.visible ? 'Nascondi' : 'Mostra'}
-                      className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
-                    >
-                      {item.visible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                    </button>
-                    <button
-                      onClick={() => deleteItem(item.id)}
-                      title={confirmDeleteId === item.id ? 'Conferma eliminazione' : 'Elimina'}
-                      className={`p-1.5 rounded-md transition-colors ${
-                        confirmDeleteId === item.id
-                          ? 'text-red-400 bg-red-500/20'
-                          : 'text-zinc-500 hover:text-red-400 hover:bg-red-500/10'
-                      }`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                    {confirmDeleteId === item.id && (
-                      <button
-                        onClick={() => setConfirmDeleteId(null)}
-                        title="Annulla"
-                        className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Order buttons */}
-                  <div className="flex flex-col gap-0.5 mt-2">
-                    <button
-                      onClick={() => moveItem(idx, -1)}
-                      disabled={idx === 0}
-                      className="p-1 text-zinc-500 hover:text-white disabled:opacity-20 transition-colors rounded"
-                    >
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => moveItem(idx, 1)}
-                      disabled={idx === items.length - 1}
-                      className="p-1 text-zinc-500 hover:text-white disabled:opacity-20 transition-colors rounded"
-                    >
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
+                {/* Description */}
+                <input
+                  type="text"
+                  value={item.description}
+                  onChange={e => updateItem(item.id, 'description', e.target.value)}
+                  placeholder="Descrizione (opzionale)"
+                  className="w-full rounded-md px-3 py-1.5 text-xs text-zinc-400 focus:outline-none focus:ring-1 focus:ring-white/15 transition"
+                  style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.06)' }}
+                />
               </div>
 
-              {/* Delete confirmation banner */}
-              {confirmDeleteId === item.id && (
-                <div className="mt-3 flex items-center gap-2 text-xs text-red-400 px-2">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  <span>Clicca di nuovo il cestino per confermare l'eliminazione</span>
+              {/* Action bar */}
+              <div
+                className="flex items-center justify-between px-3 py-2"
+                style={{ borderTop: '1px solid rgba(255,255,255,0.05)', background: '#161616' }}
+              >
+                {/* Order controls */}
+                <div className="flex items-center gap-0.5">
+                  <button
+                    onClick={() => moveItem(idx, -1)}
+                    disabled={idx === 0}
+                    title="Sposta su"
+                    className="p-1.5 rounded text-zinc-500 hover:text-white disabled:opacity-20 transition-colors"
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="text-xs text-zinc-700 w-5 text-center select-none">{idx + 1}</span>
+                  <button
+                    onClick={() => moveItem(idx, 1)}
+                    disabled={idx === items.length - 1}
+                    title="Sposta giù"
+                    className="p-1.5 rounded text-zinc-500 hover:text-white disabled:opacity-20 transition-colors"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-              )}
+
+                {/* Right side — visibility + delete */}
+                <div className="flex items-center gap-1">
+                  {/* Visibility toggle */}
+                  <button
+                    onClick={() => updateItem(item.id, 'visible', !item.visible)}
+                    title={item.visible ? 'Nascondi dal menù' : 'Mostra nel menù'}
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                      item.visible
+                        ? 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
+                        : 'text-zinc-500 bg-white/5 hover:bg-white/10 hover:text-zinc-300'
+                    }`}
+                  >
+                    {item.visible ? (
+                      <><Eye className="w-3.5 h-3.5" /><span>Visibile</span></>
+                    ) : (
+                      <><EyeOff className="w-3.5 h-3.5" /><span>Nascosto</span></>
+                    )}
+                  </button>
+
+                  {/* Delete */}
+                  {confirmDeleteId === item.id ? (
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => deleteItem(item.id)}
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-red-400 bg-red-500/20 hover:bg-red-500/30 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Conferma</span>
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-white/10 transition-colors"
+                        title="Annulla"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => deleteItem(item.id)}
+                      title="Elimina piatto"
+                      className="p-1.5 rounded-md text-zinc-600 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           ))}
 
           <button
             onClick={addItem}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-sm text-zinc-400 hover:text-white transition-colors"
-            style={{ border: '1px dashed rgba(255,255,255,0.12)' }}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-sm text-zinc-500 hover:text-white transition-colors mt-1"
+            style={{ border: '1px dashed rgba(255,255,255,0.10)' }}
           >
             <Plus className="w-4 h-4" />
             Aggiungi piatto

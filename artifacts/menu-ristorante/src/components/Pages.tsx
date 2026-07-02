@@ -62,42 +62,55 @@ export function PageCover() {
   const { menu, settings, footerImages } = state;
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-8 md:p-16 relative overflow-hidden">
+    <div className="w-full h-full flex flex-col overflow-y-auto relative">
       {/* Top-left logo */}
-      <div className="absolute top-8 left-8 md:top-10 md:left-10">
-        <PageLogo />
+      <div className="absolute top-6 left-6 z-10">
+        <PageLogo className="w-14 h-14 md:w-16 md:h-16" />
       </div>
 
-      {/* Main content */}
-      <div className="flex flex-col items-center justify-center text-center max-w-3xl mx-auto w-full">
+      {/* Main content — vertically centered in the visible area */}
+      <div className="flex-grow flex flex-col items-center justify-center px-6 pt-20 pb-16 md:px-12">
+        {/* Title — restricted width so it never overflows */}
         <h1
-          className="font-heading text-5xl md:text-7xl lg:text-8xl text-accent mb-12 tracking-widest uppercase"
-          style={{ textShadow: '0 2px 20px rgba(0,0,0,0.5)' }}
+          className="font-heading text-4xl sm:text-5xl md:text-6xl text-accent mb-8 tracking-widest uppercase text-center w-full"
+          style={{
+            textShadow: '0 2px 24px rgba(0,0,0,0.6)',
+            maxWidth: '34rem',
+            lineHeight: 1.1,
+          }}
         >
           {settings.title}
         </h1>
 
-        <div className="border border-accent/30 p-8 md:p-12 w-full max-w-2xl bg-black/20 backdrop-blur-sm">
-          <h2 className="font-heading text-2xl md:text-3xl text-accent mb-8 tracking-[0.2em] uppercase">
+        {/* Rules card — narrower, more readable */}
+        <div
+          className="w-full bg-black/20 backdrop-blur-sm"
+          style={{
+            maxWidth: '32rem',
+            border: '1px solid rgba(var(--accent-rgb, 212,168,67),0.3)',
+            padding: 'clamp(1.5rem, 4vw, 2.5rem)',
+          }}
+        >
+          <h2 className="font-heading text-lg md:text-xl text-accent mb-6 tracking-[0.22em] uppercase text-center">
             Componi tu il menù
           </h2>
 
-          <ul className="space-y-4 mb-8 text-left max-w-lg mx-auto">
+          <ul className="space-y-3 mb-6">
             {menu.rules.map((rule, idx) => (
               <li key={idx} className="flex items-start gap-3">
-                <span className="text-accent font-bold mt-0.5 shrink-0">·</span>
-                <span className="font-body text-base md:text-lg" style={{ opacity: 'var(--text-opacity)' }}>
+                <span className="text-accent font-bold mt-0.5 shrink-0 text-lg leading-snug">·</span>
+                <span className="font-body text-sm md:text-base leading-snug" style={{ opacity: 'var(--text-opacity)' }}>
                   {rule}
                 </span>
               </li>
             ))}
           </ul>
 
-          <div className="h-px w-full bg-accent/20 mb-8" />
+          <div className="h-px w-full bg-accent/20 mb-6" />
 
           <p
-            className="font-body text-sm md:text-base leading-relaxed max-w-lg mx-auto whitespace-pre-line"
-            style={{ opacity: 'var(--text-opacity)', fontSize: '0.85em' }}
+            className="font-body leading-relaxed text-center whitespace-pre-line"
+            style={{ opacity: 'var(--text-opacity)', fontSize: '0.78em' }}
           >
             {menu.rulesExplanation}
           </p>
