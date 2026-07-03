@@ -290,32 +290,14 @@ export function PageMainMenu() {
 export function PageAdditions() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
-  const accent      = settings.accentColor;
-  const frameBorder = frameBorderValue(layout, accent);
-  const rootRef     = usePageScrollRef();
+  const accent  = settings.accentColor;
+  const rootRef = usePageScrollRef();
 
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
     paddingRight:  `${layout.pagePaddingH}rem`,
     paddingTop:    `${layout.pagePaddingV}rem`,
     paddingBottom: `${layout.pagePaddingV + 2}rem`,
-  };
-
-  const frameStyle: React.CSSProperties = {
-    border:           frameBorder,
-    borderRadius:     `${layout.frameBorderRadius}px`,
-    padding:          `${layout.pagePaddingV * 0.6}rem ${layout.pagePaddingH * 0.4}rem`,
-    background:       `rgba(0,0,0,${layout.frameBgOpacity / 100})`,
-    position:         'relative',
-  };
-
-  const frameHeadingStyle: React.CSSProperties = {
-    position:        'absolute',
-    top:             0,
-    left:            '50%',
-    transform:       'translate(-50%, -50%)',
-    backgroundColor: 'var(--color-primary)',
-    padding:         '0 1.5rem',
   };
 
   return (
@@ -339,28 +321,13 @@ export function PageAdditions() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 flex-grow">
         {/* Left column */}
         <div className="flex flex-col gap-10">
-          <div style={frameStyle}>
-            <div style={frameHeadingStyle}>
-              <h2 className="font-heading text-accent uppercase"
-                  style={{ fontSize: `${layout.headingSize * 0.85}em`, letterSpacing: `${layout.headingLetterSpacing}em` }}>
-                Contorni
-              </h2>
-            </div>
-            <div style={{ marginTop: `${layout.itemGapPx * 0.3}px` }}>
-              {menu.contorni.map(item => <MenuListItem key={item.id} item={item} />)}
-            </div>
+          <div>
+            <MenuSectionHeading title="Contorni" />
+            {menu.contorni.map(item => <MenuListItem key={item.id} item={item} />)}
           </div>
-
-          <div style={frameStyle}>
-            <div style={frameHeadingStyle}>
-              <h2 className="font-heading text-accent uppercase"
-                  style={{ fontSize: `${layout.headingSize * 0.85}em`, letterSpacing: `${layout.headingLetterSpacing}em` }}>
-                Menu Baby
-              </h2>
-            </div>
-            <div style={{ marginTop: `${layout.itemGapPx * 0.3}px` }}>
-              {menu.menuBaby.map(item => <MenuListItem key={item.id} item={item} />)}
-            </div>
+          <div>
+            <MenuSectionHeading title="Menu Baby" />
+            {menu.menuBaby.map(item => <MenuListItem key={item.id} item={item} />)}
           </div>
         </div>
 
