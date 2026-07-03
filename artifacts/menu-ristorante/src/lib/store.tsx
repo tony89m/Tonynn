@@ -8,7 +8,35 @@ export interface MenuItem {
   visible: boolean;
 }
 
+/** All editable UI text labels — section headings, page titles, card headings */
+export interface MenuLabels {
+  coverHeading: string;       // "Componi tu il menù"
+  additionsTitle: string;     // "Aggiunte al Menù"
+  sectionAntipasti: string;
+  sectionPrimi: string;
+  sectionSecondi: string;
+  sectionContorni: string;
+  sectionMenuBaby: string;
+  sectionDessert: string;
+  specialTitle: string;       // "Special"
+  specialSubtitle: string;    // "Menu"
+}
+
+export const defaultLabels: MenuLabels = {
+  coverHeading:     'Componi tu il menù',
+  additionsTitle:   'Aggiunte al Menù',
+  sectionAntipasti: 'Antipasti',
+  sectionPrimi:     'Primi',
+  sectionSecondi:   'Secondi',
+  sectionContorni:  'Contorni',
+  sectionMenuBaby:  'Menu Baby',
+  sectionDessert:   'Dessert',
+  specialTitle:     'Special',
+  specialSubtitle:  'Menu',
+};
+
 export interface MenuData {
+  labels: MenuLabels;
   rules: string[];
   rulesExplanation: string;
   antipasti: MenuItem[];
@@ -94,6 +122,7 @@ export interface StoreState {
 // ---------------------------------------------------------------------------
 
 const defaultMenu: MenuData = {
+  labels: defaultLabels,
   rules: [
     '45€ con 3 portate',
     '35€ con 2 portate',
@@ -273,6 +302,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           menu: {
             ...defaultMenu,
             ...pm,
+            labels: (typeof pm.labels === 'object' && pm.labels !== null)
+              ? { ...defaultLabels, ...pm.labels }
+              : defaultLabels,
             rules: Array.isArray(pm.rules) && pm.rules.length > 0 ? pm.rules : defaultMenu.rules,
             rulesExplanation: typeof pm.rulesExplanation === 'string' ? pm.rulesExplanation : defaultMenu.rulesExplanation,
             specialFooter: typeof pm.specialFooter === 'string' ? pm.specialFooter : defaultMenu.specialFooter,

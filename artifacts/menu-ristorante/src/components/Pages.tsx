@@ -176,7 +176,7 @@ export function PageCover() {
               marginBottom:  `${layout.coverCardPaddingV * 0.6}rem`,
             }}
           >
-            Componi tu il menù
+            {menu.labels.coverHeading}
           </h2>
 
           <ul style={{ marginBottom: `${layout.coverCardPaddingV * 0.5}rem` }}>
@@ -232,11 +232,11 @@ export function PageMainMenu() {
         {/* Left column */}
         <div className="flex flex-col gap-10">
           <div>
-            <MenuSectionHeading title="Antipasti" />
+            <MenuSectionHeading title={menu.labels.sectionAntipasti} />
             {menu.antipasti.map(item => <MenuListItem key={item.id} item={item} />)}
           </div>
           <div>
-            <MenuSectionHeading title="Primi" />
+            <MenuSectionHeading title={menu.labels.sectionPrimi} />
             {menu.primi.map(item => <MenuListItem key={item.id} item={item} />)}
           </div>
         </div>
@@ -244,7 +244,7 @@ export function PageMainMenu() {
         {/* Right column */}
         <div className="flex flex-col gap-10">
           <div>
-            <MenuSectionHeading title="Secondi" />
+            <MenuSectionHeading title={menu.labels.sectionSecondi} />
             {menu.secondi.map(item => <MenuListItem key={item.id} item={item} />)}
           </div>
 
@@ -264,7 +264,7 @@ export function PageMainMenu() {
                   letterSpacing: `${layout.headingLetterSpacing}em`,
                   marginBottom:  `${layout.itemGapPx * 0.25}px`,
                 }}>
-              Componi tu il menù
+              {menu.labels.coverHeading}
             </h3>
             <ul className="font-body" style={{ opacity: 'var(--text-opacity)', fontSize: `${layout.itemDescSize}em` }}>
               {menu.rules.slice(0, 4).map((rule, idx) => (
@@ -314,7 +314,7 @@ export function PageAdditions() {
               paddingLeft:   `${layout.pagePaddingH * 0.4}rem`,
               paddingRight:  `${layout.pagePaddingH * 0.4}rem`,
             }}>
-          Aggiunte al Menù
+          {menu.labels.additionsTitle}
         </h1>
       </div>
 
@@ -322,18 +322,18 @@ export function PageAdditions() {
         {/* Left column */}
         <div className="flex flex-col gap-10">
           <div>
-            <MenuSectionHeading title="Contorni" />
+            <MenuSectionHeading title={menu.labels.sectionContorni} />
             {menu.contorni.map(item => <MenuListItem key={item.id} item={item} />)}
           </div>
           <div>
-            <MenuSectionHeading title="Menu Baby" />
+            <MenuSectionHeading title={menu.labels.sectionMenuBaby} />
             {menu.menuBaby.map(item => <MenuListItem key={item.id} item={item} />)}
           </div>
         </div>
 
         {/* Right column */}
         <div className="flex flex-col">
-          <MenuSectionHeading title="Dessert" />
+          <MenuSectionHeading title={menu.labels.sectionDessert} />
           {menu.dessert.map(item => <MenuListItem key={item.id} item={item} />)}
         </div>
       </div>
@@ -377,7 +377,7 @@ export function PageSpecial() {
             letterSpacing: '0.2em',
           }}
         >
-          Special
+          {menu.labels.specialTitle}
         </h1>
         <h2
           className="font-heading text-accent uppercase"
@@ -387,7 +387,7 @@ export function PageSpecial() {
             opacity: 0.75,
           }}
         >
-          Menu
+          {menu.labels.specialSubtitle}
         </h2>
         <div
           style={{

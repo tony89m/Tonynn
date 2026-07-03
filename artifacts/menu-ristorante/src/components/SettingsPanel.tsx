@@ -14,7 +14,7 @@ import {
   Pipette,
   Upload,
 } from 'lucide-react';
-import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings } from '../lib/store';
+import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings, MenuLabels } from '../lib/store';
 import * as Tabs from '@radix-ui/react-tabs';
 
 // ---------------------------------------------------------------------------
@@ -169,11 +169,12 @@ function SettingsContent() {
         style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}
       >
         {[
-          { value: 'generale', label: 'Generale' },
-          { value: 'testi', label: 'Stile' },
-          { value: 'portate', label: 'Portate' },
-          { value: 'footer', label: 'Footer' },
-          { value: 'layout', label: 'Layout' },
+          { value: 'generale',  label: 'Generale' },
+          { value: 'testi',     label: 'Stile' },
+          { value: 'portate',   label: 'Portate' },
+          { value: 'contenuti', label: 'Testi' },
+          { value: 'footer',    label: 'Footer' },
+          { value: 'layout',    label: 'Layout' },
         ].map(tab => (
           <Tabs.Trigger
             key={tab.value}
@@ -200,6 +201,7 @@ function SettingsContent() {
         <Tabs.Content value="generale"><TabGenerale /></Tabs.Content>
         <Tabs.Content value="testi"><TabTesti /></Tabs.Content>
         <Tabs.Content value="portate"><TabPortate /></Tabs.Content>
+        <Tabs.Content value="contenuti"><TabContenuti /></Tabs.Content>
         <Tabs.Content value="footer"><TabFooter /></Tabs.Content>
         <Tabs.Content value="layout"><TabLayout /></Tabs.Content>
       </div>
@@ -951,6 +953,109 @@ function SectionEditor({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tab 3b — Contenuti / Testi
+// ---------------------------------------------------------------------------
+function TabContenuti() {
+  const { state, updateMenu } = useStore();
+  const { menu } = state;
+
+  const updLabel = <K extends keyof MenuLabels>(key: K, val: string) =>
+    updateMenu(prev => ({ ...prev, labels: { ...prev.labels, [key]: val } }));
+
+  const inp = "w-full px-3 py-2 rounded-lg text-sm bg-zinc-900 border border-white/10 text-white focus:outline-none focus:border-white/30 transition-colors";
+  const ta  = `${inp} resize-none`;
+
+  const sectionLabels: [keyof MenuLabels, string][] = [
+    ['coverHeading',     'Titolo riquadro regole (cover e menù)'],
+    ['additionsTitle',   'Titolo pagina Aggiunte'],
+    ['sectionAntipasti', 'Etichetta Antipasti'],
+    ['sectionPrimi',     'Etichetta Primi'],
+    ['sectionSecondi',   'Etichetta Secondi'],
+    ['sectionContorni',  'Etichetta Contorni'],
+    ['sectionMenuBaby',  'Etichetta Menu Baby'],
+    ['sectionDessert',   'Etichetta Dessert'],
+    ['specialTitle',     'Titolo pagina Special (riga 1)'],
+    ['specialSubtitle',  'Titolo pagina Special (riga 2)'],
+  ];
+
+  return (
+    <div className="space-y-3 pb-10">
+
+      {/* ── Regole & listino ── */}
+      <LayoutSection title="Regole e listino prezzi" defaultOpen>
+        <div className="space-y-2">
+          <p className="text-xs text-zinc-500 leading-snug">
+            Ogni voce appare nella cover e nel riquadro riassuntivo del menù.
+          </p>
+          {menu.rules.map((rule, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <span className="text-accent text-xs shrink-0 w-4 text-right opacity-60">{idx + 1}</span>
+              <input
+                className={inp}
+                value={rule}
+                onChange={e => updateMenu(prev => ({
+                  ...prev,
+                  rules: prev.rules.map((r, i) => i === idx ? e.target.value : r),
+                }))}
+              />
+              <button
+                onClick={() => updateMenu(prev => ({
+                  ...prev,
+                  rules: prev.rules.filter((_, i) => i !== idx),
+                }))}
+                className="shrink-0 text-zinc-600 hover:text-red-400 transition-colors"
+                aria-label="Elimina voce"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          ))}
+          <button
+            onClick={() => updateMenu(prev => ({ ...prev, rules: [...prev.rules, ''] }))}
+            className="w-full py-2 text-xs rounded-lg border border-dashed border-white/15 text-zinc-500 hover:text-white/70 hover:border-white/30 transition-colors"
+          >
+            + Aggiungi voce
+          </button>
+        </div>
+
+        <Field label="Testo di spiegazione (sotto le regole)">
+          <textarea
+            rows={6}
+            className={ta}
+            value={menu.rulesExplanation}
+            onChange={e => updateMenu(prev => ({ ...prev, rulesExplanation: e.target.value }))}
+          />
+        </Field>
+      </LayoutSection>
+
+      {/* ── Etichette sezioni ── */}
+      <LayoutSection title="Intestazioni e titoli pagine">
+        {sectionLabels.map(([key, label]) => (
+          <Field key={key} label={label}>
+            <input
+              className={inp}
+              value={menu.labels[key]}
+              onChange={e => updLabel(key, e.target.value)}
+            />
+          </Field>
+        ))}
+      </LayoutSection>
+
+      {/* ── Pagina Special — disclaimer ── */}
+      <LayoutSection title="Pagina Special — nota in fondo">
+        <textarea
+          rows={6}
+          className={ta}
+          value={menu.specialFooter}
+          onChange={e => updateMenu(prev => ({ ...prev, specialFooter: e.target.value }))}
+        />
+      </LayoutSection>
+
     </div>
   );
 }
