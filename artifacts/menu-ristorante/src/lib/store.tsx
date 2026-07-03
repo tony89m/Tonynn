@@ -305,6 +305,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const r = parseInt(h.slice(1, 3), 16);
       const g = parseInt(h.slice(3, 5), 16);
       const b = parseInt(h.slice(5, 7), 16);
+      root.style.setProperty('--color-accent-rgb', `${r},${g},${b}`);
       root.style.setProperty('--color-accent-10', `rgba(${r},${g},${b},0.10)`);
       root.style.setProperty('--color-accent-20', `rgba(${r},${g},${b},0.20)`);
       root.style.setProperty('--color-accent-30', `rgba(${r},${g},${b},0.30)`);

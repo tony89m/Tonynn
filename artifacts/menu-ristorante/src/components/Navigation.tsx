@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore } from '../lib/store';
-import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react';
 
 interface NavigationProps {
   currentPage: number;
@@ -24,50 +24,89 @@ export function Navigation({ currentPage, totalPages, onNavigate }: NavigationPr
   const NextIcon = isVertical ? ChevronDown : ChevronRight;
 
   // Arrow sizing
-  const btnPad = arrowSize === 'sm' ? 'p-2' : arrowSize === 'lg' ? 'p-4' : 'p-3';
-  const iconCls = arrowSize === 'sm' ? 'w-4 h-4' : arrowSize === 'lg' ? 'w-8 h-8' : 'w-6 h-6';
+  const btnSize =
+    arrowSize === 'sm' ? 36 :
+    arrowSize === 'lg' ? 52 : 44;
+  const iconCls =
+    arrowSize === 'sm' ? 'w-4 h-4' :
+    arrowSize === 'lg' ? 'w-7 h-7' : 'w-5 h-5';
+
+  const arrowBtn = (
+    onClick: () => void,
+    Icon: typeof ChevronLeft,
+    label: string,
+    enabled: boolean,
+  ) => (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      style={{
+        width: btnSize,
+        height: btnSize,
+        borderRadius: '50%',
+        border: '1px solid rgba(var(--color-accent-rgb, 212,168,67), 0.28)',
+        background: 'rgba(0,0,0,0.38)',
+        backdropFilter: 'blur(10px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        transition: 'opacity 0.4s ease, transform 0.4s ease, background 0.2s',
+        opacity: enabled ? 1 : 0,
+        transform: enabled ? 'scale(1)' : 'scale(0.7)',
+        pointerEvents: enabled ? 'auto' : 'none',
+        cursor: enabled ? 'pointer' : 'default',
+        flexShrink: 0,
+      }}
+      onMouseEnter={e => {
+        if (enabled) {
+          (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+          (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.08)';
+        }
+      }}
+      onMouseLeave={e => {
+        (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+        (e.currentTarget as HTMLButtonElement).style.transform = enabled ? 'scale(1)' : 'scale(0.7)';
+      }}
+    >
+      <Icon className={`${iconCls} text-accent`} strokeWidth={1.5} />
+    </button>
+  );
+
+  // Both arrows and dots hidden → render nothing
+  if (!showArrows && !showDots) return null;
 
   return (
-    <>
-      {/* Side arrows */}
-      {showArrows && (
-        <div className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-50">
-          <button
-            onClick={handlePrev}
-            className={`${btnPad} rounded-full border border-accent/30 bg-background/50 backdrop-blur transition-all duration-500 ease-out hover:bg-accent/20 hover:scale-110 hover:border-accent ${
-              canGoPrev ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-8 pointer-events-none'
-            }`}
-            aria-label="Pagina precedente"
-          >
-            <PrevIcon className={`${iconCls} text-accent`} strokeWidth={1.5} />
-          </button>
-          <button
-            onClick={handleNext}
-            className={`${btnPad} rounded-full border border-accent/30 bg-background/50 backdrop-blur transition-all duration-500 ease-out hover:bg-accent/20 hover:scale-110 hover:border-accent ${
-              canGoNext ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-8 pointer-events-none'
-            }`}
-            aria-label="Pagina successiva"
-          >
-            <NextIcon className={`${iconCls} text-accent`} strokeWidth={1.5} />
-          </button>
-        </div>
-      )}
+    <div
+      className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center"
+      style={{ gap: showArrows && showDots ? '16px' : showDots ? '0' : '12px' }}
+    >
+      {/* Prev arrow */}
+      {showArrows && arrowBtn(handlePrev, PrevIcon, 'Pagina precedente', canGoPrev)}
 
-      {/* Bottom dots */}
+      {/* Dots */}
       {showDots && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-3 z-50">
+        <div className="flex items-center gap-2.5">
           {Array.from({ length: totalPages }).map((_, idx) => (
             <button
               key={idx}
               onClick={() => onNavigate(idx)}
-              className={`w-2.5 h-2.5 rounded-full transition-all duration-500 ${
-                currentPage === idx ? 'bg-accent scale-125' : 'bg-accent/30 hover:bg-accent/60'
-              }`}
               aria-label={`Vai alla pagina ${idx + 1}`}
+              className="rounded-full transition-all duration-500"
+              style={{
+                width: currentPage === idx ? 22 : 8,
+                height: 8,
+                background: currentPage === idx
+                  ? 'var(--color-accent)'
+                  : 'rgba(var(--color-accent-rgb,212,168,67),0.28)',
+                transform: currentPage === idx ? 'scale(1)' : 'scale(0.85)',
+              }}
             />
           ))}
         </div>
       )}
-    </>
+
+      {/* Next arrow */}
+      {showArrows && arrowBtn(handleNext, NextIcon, 'Pagina successiva', canGoNext)}
+    </div>
   );
 }

@@ -722,7 +722,6 @@ function SectionEditor({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Cleanup timer on unmount
   React.useEffect(() => () => { if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current); }, []);
 
   const addItem = () => {
@@ -754,12 +753,11 @@ function SectionEditor({
       setConfirmDeleteId(null);
     } else {
       setConfirmDeleteId(id);
-      // auto-cancel after 3s — clear any previous timer first
       if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
       deleteTimerRef.current = setTimeout(() => {
         setConfirmDeleteId(prev => (prev === id ? null : prev));
         deleteTimerRef.current = null;
-      }, 3000);
+      }, 3500);
     }
   };
 
@@ -776,148 +774,162 @@ function SectionEditor({
   const hiddenCount = items.filter(i => !i.visible).length;
   const visibleCount = items.filter(i => i.visible).length;
 
+  /* shared input style */
+  const inp: React.CSSProperties = {
+    background: '#202020',
+    border: '1px solid rgba(255,255,255,0.09)',
+    borderRadius: 10,
+    color: '#fff',
+    width: '100%',
+    padding: '12px 14px',
+    fontSize: 15,
+    lineHeight: 1.4,
+    outline: 'none',
+    WebkitAppearance: 'none',
+  };
+
   return (
-    <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
-      {/* Section header / toggle */}
+    <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.09)' }}>
+      {/* ── Section header ── */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-5 py-4 transition-colors text-left"
-        style={{ background: isOpen ? '#1f1f1f' : '#1a1a1a' }}
+        className="w-full flex items-center justify-between px-5 transition-colors text-left"
+        style={{ background: isOpen ? '#1e1e1e' : '#181818', minHeight: 56 }}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="font-medium text-white text-sm">{title}</span>
+          <span className="font-semibold text-white" style={{ fontSize: 15 }}>{title}</span>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-xs text-zinc-500 font-mono bg-white/5 px-2 py-0.5 rounded-full">
-              {visibleCount} visibili
+            <span className="text-xs text-zinc-400 bg-white/6 px-2 py-0.5 rounded-full">
+              {visibleCount}
             </span>
             {hiddenCount > 0 && (
-              <span className="text-xs text-zinc-600 font-mono bg-zinc-800/60 px-2 py-0.5 rounded-full">
-                {hiddenCount} nascosti
+              <span className="text-xs text-zinc-600 bg-zinc-800/50 px-2 py-0.5 rounded-full">
+                +{hiddenCount} nascosti
               </span>
             )}
           </div>
         </div>
-        {isOpen ? (
-          <ChevronUp className="w-4 h-4 text-zinc-500 shrink-0 ml-2" />
-        ) : (
-          <ChevronDown className="w-4 h-4 text-zinc-500 shrink-0 ml-2" />
-        )}
+        {isOpen
+          ? <ChevronUp className="w-5 h-5 text-zinc-500 shrink-0" />
+          : <ChevronDown className="w-5 h-5 text-zinc-500 shrink-0" />}
       </button>
 
       {isOpen && (
-        <div className="p-3 space-y-2" style={{ background: '#111' }}>
+        <div className="p-3 space-y-3" style={{ background: '#101010' }}>
           {items.map((item, idx) => (
             <div
               key={item.id}
-              className="rounded-lg overflow-hidden transition-all"
+              className="rounded-xl overflow-hidden transition-all"
               style={{
-                background: '#1a1a1a',
-                border: `1px solid ${confirmDeleteId === item.id ? 'rgba(239,68,68,0.35)' : 'rgba(255,255,255,0.07)'}`,
-                opacity: item.visible ? 1 : 0.55,
+                background: '#181818',
+                border: `1.5px solid ${
+                  confirmDeleteId === item.id
+                    ? 'rgba(239,68,68,0.4)'
+                    : 'rgba(255,255,255,0.07)'
+                }`,
+                opacity: item.visible ? 1 : 0.5,
               }}
             >
-              {/* Edit fields */}
+              {/* ── Fields ── */}
               <div className="p-3 space-y-2">
-                {/* Name + price row */}
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={item.name}
-                    onChange={e => updateItem(item.id, 'name', e.target.value)}
-                    placeholder="Nome piatto"
-                    className="flex-grow rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-white/20 transition"
-                    style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
-                  />
-                  <input
-                    type="text"
-                    value={item.price}
-                    onChange={e => updateItem(item.id, 'price', e.target.value)}
-                    placeholder="Prezzo"
-                    className="w-24 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-white/20 transition"
-                    style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
-                  />
-                </div>
-                {/* Description */}
+                {/* Nome — full width, prominent */}
+                <input
+                  type="text"
+                  value={item.name}
+                  onChange={e => updateItem(item.id, 'name', e.target.value)}
+                  placeholder="Nome piatto"
+                  style={{ ...inp, fontWeight: 500 }}
+                />
+                {/* Descrizione */}
                 <input
                   type="text"
                   value={item.description}
                   onChange={e => updateItem(item.id, 'description', e.target.value)}
                   placeholder="Descrizione (opzionale)"
-                  className="w-full rounded-md px-3 py-1.5 text-xs text-zinc-400 focus:outline-none focus:ring-1 focus:ring-white/15 transition"
-                  style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.06)' }}
+                  style={{ ...inp, fontSize: 13, color: 'rgba(255,255,255,0.6)', padding: '10px 14px' }}
+                />
+                {/* Prezzo — full width so thumb is easy to tap */}
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={item.price}
+                  onChange={e => updateItem(item.id, 'price', e.target.value)}
+                  placeholder="Prezzo (es. 12€)"
+                  style={{ ...inp, fontSize: 13, color: 'rgba(255,255,255,0.75)', padding: '10px 14px' }}
                 />
               </div>
 
-              {/* Action bar */}
+              {/* ── Action bar ── */}
               <div
-                className="flex items-center justify-between px-3 py-2"
-                style={{ borderTop: '1px solid rgba(255,255,255,0.05)', background: '#161616' }}
+                className="flex items-center justify-between px-3"
+                style={{
+                  borderTop: '1px solid rgba(255,255,255,0.06)',
+                  background: '#141414',
+                  minHeight: 48,
+                }}
               >
-                {/* Order controls */}
-                <div className="flex items-center gap-0.5">
+                {/* Riordino */}
+                <div className="flex items-center gap-1">
                   <button
                     onClick={() => moveItem(idx, -1)}
                     disabled={idx === 0}
-                    title="Sposta su"
-                    className="p-1.5 rounded text-zinc-500 hover:text-white disabled:opacity-20 transition-colors"
+                    style={{ minWidth: 44, minHeight: 44 }}
+                    className="flex items-center justify-center rounded-xl text-zinc-500 hover:text-white disabled:opacity-20 transition-colors"
                   >
-                    <ChevronUp className="w-3.5 h-3.5" />
+                    <ChevronUp className="w-4 h-4" />
                   </button>
-                  <span className="text-xs text-zinc-700 w-5 text-center select-none">{idx + 1}</span>
+                  <span className="text-xs text-zinc-700 w-5 text-center select-none tabular-nums">{idx + 1}</span>
                   <button
                     onClick={() => moveItem(idx, 1)}
                     disabled={idx === items.length - 1}
-                    title="Sposta giù"
-                    className="p-1.5 rounded text-zinc-500 hover:text-white disabled:opacity-20 transition-colors"
+                    style={{ minWidth: 44, minHeight: 44 }}
+                    className="flex items-center justify-center rounded-xl text-zinc-500 hover:text-white disabled:opacity-20 transition-colors"
                   >
-                    <ChevronDown className="w-3.5 h-3.5" />
+                    <ChevronDown className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* Right side — visibility + delete */}
-                <div className="flex items-center gap-1">
-                  {/* Visibility toggle */}
+                {/* Visibilità + elimina */}
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() => updateItem(item.id, 'visible', !item.visible)}
-                    title={item.visible ? 'Nascondi dal menù' : 'Mostra nel menù'}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                    style={{ minHeight: 44, minWidth: 44, padding: '0 12px' }}
+                    className={`flex items-center justify-center gap-1.5 rounded-xl text-xs font-medium transition-colors ${
                       item.visible
-                        ? 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
-                        : 'text-zinc-500 bg-white/5 hover:bg-white/10 hover:text-zinc-300'
+                        ? 'text-emerald-400 bg-emerald-500/12 hover:bg-emerald-500/22'
+                        : 'text-zinc-500 bg-white/5 hover:text-zinc-300 hover:bg-white/10'
                     }`}
                   >
-                    {item.visible ? (
-                      <><Eye className="w-3.5 h-3.5" /><span>Visibile</span></>
-                    ) : (
-                      <><EyeOff className="w-3.5 h-3.5" /><span>Nascosto</span></>
-                    )}
+                    {item.visible
+                      ? <><Eye className="w-4 h-4" /><span>Visibile</span></>
+                      : <><EyeOff className="w-4 h-4" /><span>Nascosto</span></>}
                   </button>
 
-                  {/* Delete */}
                   {confirmDeleteId === item.id ? (
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => deleteItem(item.id)}
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-red-400 bg-red-500/20 hover:bg-red-500/30 transition-colors"
+                        style={{ minHeight: 44, padding: '0 12px' }}
+                        className="flex items-center gap-1.5 rounded-xl text-sm font-semibold text-red-400 bg-red-500/18 hover:bg-red-500/28 transition-colors"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Conferma</span>
+                        <Trash2 className="w-4 h-4" />
+                        Elimina
                       </button>
                       <button
                         onClick={() => setConfirmDeleteId(null)}
-                        className="p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-white/10 transition-colors"
-                        title="Annulla"
+                        style={{ minWidth: 44, minHeight: 44 }}
+                        className="flex items-center justify-center rounded-xl text-zinc-500 hover:text-white hover:bg-white/10 transition-colors"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     </div>
                   ) : (
                     <button
                       onClick={() => deleteItem(item.id)}
-                      title="Elimina piatto"
-                      className="p-1.5 rounded-md text-zinc-600 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                      style={{ minWidth: 44, minHeight: 44 }}
+                      className="flex items-center justify-center rounded-xl text-zinc-600 hover:text-red-400 hover:bg-red-500/10 transition-colors"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -925,10 +937,14 @@ function SectionEditor({
             </div>
           ))}
 
+          {/* ── Aggiungi piatto ── */}
           <button
             onClick={addItem}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-sm text-zinc-500 hover:text-white transition-colors mt-1"
-            style={{ border: '1px dashed rgba(255,255,255,0.10)' }}
+            className="w-full flex items-center justify-center gap-2 rounded-xl text-sm font-medium text-zinc-400 hover:text-white transition-colors"
+            style={{
+              border: '1.5px dashed rgba(255,255,255,0.12)',
+              minHeight: 52,
+            }}
           >
             <Plus className="w-4 h-4" />
             Aggiungi piatto
