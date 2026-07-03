@@ -1408,14 +1408,14 @@ function TabLayout() {
         />
       </LayoutSection>
 
-      {/* ── Cornici sezioni ── */}
-      <LayoutSection title="Cornici sezioni (Aggiunte)">
+      {/* ── Cornici e grafica — tutte le pagine ── */}
+      <LayoutSection title="Cornici e grafica (tutte le pagine)">
         <Field label="Stile cornice">
           <RadioPills
             options={[
-              { value: 'solid', label: 'Continua' },
+              { value: 'solid',  label: 'Continua' },
               { value: 'dashed', label: 'Tratteggiata' },
-              { value: 'none', label: 'Nessuna' },
+              { value: 'none',   label: 'Nessuna' },
             ]}
             value={L.frameBorderStyle}
             onChange={v => upd('frameBorderStyle', v)}
@@ -1429,6 +1429,33 @@ function TabLayout() {
           step={2}
           display={`${L.frameBorderRadius}px`}
           onChange={v => upd('frameBorderRadius', v)}
+        />
+        <SliderRow
+          label="Opacità bordo cornici"
+          value={L.frameBorderOpacity}
+          min={5}
+          max={70}
+          step={5}
+          display={`${L.frameBorderOpacity}%`}
+          onChange={v => upd('frameBorderOpacity', v)}
+        />
+        <SliderRow
+          label="Sfondo cornici"
+          value={L.frameBgOpacity}
+          min={0}
+          max={40}
+          step={5}
+          display={`${L.frameBgOpacity}%`}
+          onChange={v => upd('frameBgOpacity', v)}
+        />
+        <SliderRow
+          label="Opacità linee decorative"
+          value={L.accentLineOpacity}
+          min={5}
+          max={60}
+          step={5}
+          display={`${L.accentLineOpacity}%`}
+          onChange={v => upd('accentLineOpacity', v)}
         />
       </LayoutSection>
 

@@ -70,9 +70,12 @@ export interface LayoutSettings {
   itemDescSize: number;         // em 0.6–1.1
   itemGapPx: number;            // px 8–48
   showPrices: boolean;
-  // ── Frames (bordered boxes in Aggiunte) ──
+  // ── Frames (all pages) ──
   frameBorderStyle: 'solid' | 'dashed' | 'none';
   frameBorderRadius: number;    // px 0–20
+  frameBorderOpacity: number;   // % 5–70 — alpha of frame border color
+  frameBgOpacity: number;       // % 0–40 — alpha of frame background fill
+  accentLineOpacity: number;    // % 5–60 — alpha of thin decorative separator lines
   // ── Navigation ──
   showArrows: boolean;
   showDots: boolean;
@@ -199,6 +202,9 @@ export const defaultLayout: LayoutSettings = {
   // Frames
   frameBorderStyle: 'solid',
   frameBorderRadius: 0,
+  frameBorderOpacity: 35,
+  frameBgOpacity: 10,
+  accentLineOpacity: 20,
   // Navigation
   showArrows: true,
   showDots: true,
