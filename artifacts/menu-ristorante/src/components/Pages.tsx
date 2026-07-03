@@ -89,7 +89,7 @@ export function PageCover() {
   const cardBorder = coverCardBorderValue(layout, accent);
 
   return (
-    <div className="w-full h-full flex flex-col overflow-y-auto relative">
+    <div className="w-full min-h-full flex flex-col relative">
       {/* Logo — absolutely positioned */}
       {hasLogo && (
         <div
@@ -105,37 +105,20 @@ export function PageCover() {
         </div>
       )}
 
-      {/* Main content */}
+      {/* Main content — fills all vertical space */}
       <div
         className="flex-grow flex flex-col items-center justify-center"
         style={{
           paddingLeft: `${layout.pagePaddingH}rem`,
           paddingRight: `${layout.pagePaddingH}rem`,
           paddingTop: `${Math.max(reservedTop, layout.pagePaddingV * 16)}px`,
-          paddingBottom: `${layout.pagePaddingV}rem`,
+          paddingBottom: `${layout.pagePaddingV + 4}rem`,
         }}
       >
-        {/* Title */}
-        <h1
-          className="font-heading text-accent uppercase text-center"
-          style={{
-            fontSize: `${layout.coverTitleSize}rem`,
-            letterSpacing: `${layout.headingLetterSpacing}em`,
-            textShadow: '0 2px 24px rgba(0,0,0,0.6)',
-            marginBottom: `${layout.coverCardPaddingV}rem`,
-            lineHeight: 1.1,
-            maxWidth: `${layout.coverCardMaxWidth}rem`,
-            width: '100%',
-          }}
-        >
-          {settings.title}
-        </h1>
-
-        {/* Rules card */}
+        {/* Rules card — no max-width cap, fills horizontal space */}
         <div
           className="w-full backdrop-blur-sm"
           style={{
-            maxWidth: `${layout.coverCardMaxWidth}rem`,
             padding: `${layout.coverCardPaddingV}rem ${layout.coverCardPaddingH}rem`,
             background: `rgba(0,0,0,${layout.coverCardBgOpacity / 100})`,
             border: cardBorder,
@@ -212,7 +195,7 @@ export function PageMainMenu() {
   };
 
   return (
-    <div className="w-full h-full flex flex-col overflow-y-auto relative" style={outerPad}>
+    <div className="w-full min-h-full flex flex-col relative" style={outerPad}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 flex-grow">
         {/* Left column */}
         <div className="flex flex-col gap-10">
@@ -303,7 +286,7 @@ export function PageAdditions() {
   };
 
   return (
-    <div className="w-full h-full flex flex-col overflow-y-auto relative" style={outerPad}>
+    <div className="w-full min-h-full flex flex-col relative" style={outerPad}>
       <div className="text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
         <h1
           className="font-heading text-accent uppercase inline-block"
@@ -383,7 +366,7 @@ export function PageSpecial() {
 
   return (
     <div
-      className="w-full h-full flex flex-col items-center overflow-y-auto relative"
+      className="w-full min-h-full flex flex-col items-center relative"
       style={{ backgroundColor: specialBg, ...outerPad }}
     >
       {/* Logo + title */}

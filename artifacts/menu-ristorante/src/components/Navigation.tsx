@@ -6,9 +6,11 @@ interface NavigationProps {
   currentPage: number;
   totalPages: number;
   onNavigate: (page: number) => void;
+  /** true when the current page is fully scrolled to the bottom (or has no overflow) */
+  atBottom: boolean;
 }
 
-export function Navigation({ currentPage, totalPages, onNavigate }: NavigationProps) {
+export function Navigation({ currentPage, totalPages, onNavigate, atBottom }: NavigationProps) {
   const { state } = useStore();
   const { scrollDirection } = state.settings;
   const { showArrows, showDots, arrowSize } = state.layout;
@@ -23,7 +25,9 @@ export function Navigation({ currentPage, totalPages, onNavigate }: NavigationPr
   const PrevIcon = isVertical ? ChevronUp : ChevronLeft;
   const NextIcon = isVertical ? ChevronDown : ChevronRight;
 
-  // Arrow sizing
+  // Arrows respect user preference AND only appear when scrolled to page bottom
+  const arrowsVisible = showArrows && atBottom;
+
   const btnSize =
     arrowSize === 'sm' ? 36 :
     arrowSize === 'lg' ? 52 : 44;
@@ -50,9 +54,9 @@ export function Navigation({ currentPage, totalPages, onNavigate }: NavigationPr
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        transition: 'opacity 0.4s ease, transform 0.4s ease, background 0.2s',
+        transition: 'opacity 0.35s ease, transform 0.35s ease, background 0.2s',
         opacity: enabled ? 1 : 0,
-        transform: enabled ? 'scale(1)' : 'scale(0.7)',
+        transform: enabled ? 'scale(1)' : 'scale(0.72)',
         pointerEvents: enabled ? 'auto' : 'none',
         cursor: enabled ? 'pointer' : 'default',
         flexShrink: 0,
@@ -65,25 +69,30 @@ export function Navigation({ currentPage, totalPages, onNavigate }: NavigationPr
       }}
       onMouseLeave={e => {
         (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
-        (e.currentTarget as HTMLButtonElement).style.transform = enabled ? 'scale(1)' : 'scale(0.7)';
+        (e.currentTarget as HTMLButtonElement).style.transform = enabled ? 'scale(1)' : 'scale(0.72)';
       }}
     >
       <Icon className={`${iconCls} text-accent`} strokeWidth={1.5} />
     </button>
   );
 
-  // Both arrows and dots hidden → render nothing
-  if (!showArrows && !showDots) return null;
+  if (!showDots && !arrowsVisible) return null;
 
   return (
     <div
       className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center"
-      style={{ gap: showArrows && showDots ? '16px' : showDots ? '0' : '12px' }}
+      style={{
+        gap: arrowsVisible && showDots ? '16px' : '0',
+        // fade the whole bar in/out with bottom position
+        transition: 'opacity 0.4s ease, transform 0.4s ease',
+        opacity: atBottom ? 1 : (showDots ? 0.7 : 0),
+        transform: atBottom ? 'translateY(0)' : 'translateY(8px)',
+      }}
     >
-      {/* Prev arrow */}
-      {showArrows && arrowBtn(handlePrev, PrevIcon, 'Pagina precedente', canGoPrev)}
+      {/* Prev arrow — only when arrowsVisible */}
+      {arrowsVisible && arrowBtn(handlePrev, PrevIcon, 'Pagina precedente', canGoPrev)}
 
-      {/* Dots */}
+      {/* Dots — always visible if showDots (regardless of atBottom) */}
       {showDots && (
         <div className="flex items-center gap-2.5">
           {Array.from({ length: totalPages }).map((_, idx) => (
@@ -97,7 +106,7 @@ export function Navigation({ currentPage, totalPages, onNavigate }: NavigationPr
                 height: 8,
                 background: currentPage === idx
                   ? 'var(--color-accent)'
-                  : 'rgba(var(--color-accent-rgb,212,168,67),0.28)',
+                  : 'rgba(var(--color-accent-rgb,212,168,67),0.3)',
                 transform: currentPage === idx ? 'scale(1)' : 'scale(0.85)',
               }}
             />
@@ -105,8 +114,8 @@ export function Navigation({ currentPage, totalPages, onNavigate }: NavigationPr
         </div>
       )}
 
-      {/* Next arrow */}
-      {showArrows && arrowBtn(handleNext, NextIcon, 'Pagina successiva', canGoNext)}
+      {/* Next arrow — only when arrowsVisible */}
+      {arrowsVisible && arrowBtn(handleNext, NextIcon, 'Pagina successiva', canGoNext)}
     </div>
   );
 }

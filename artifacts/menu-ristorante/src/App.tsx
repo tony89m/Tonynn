@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { StoreProvider, useStore } from './lib/store';
 import { PageCover, PageMainMenu, PageAdditions, PageSpecial } from './components/Pages';
 import { Navigation } from './components/Navigation';
@@ -18,9 +18,30 @@ function AppContent() {
   const { state } = useStore();
   const [currentPage, setCurrentPage] = useState(0);
   const [direction, setDirection] = useState(1);
+  // true when the current page's scrollable area is at the bottom (or has no scroll)
+  const [atBottom, setAtBottom] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const { doubleBackground, scrollDirection } = state.settings;
   const isVertical = scrollDirection === 'vertical';
+
+  // Check whether the scroll container is at (or past) the bottom
+  const checkAtBottom = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const noScrollNeeded = el.scrollHeight <= el.clientHeight + 4;
+    const scrolledToEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 16;
+    setAtBottom(noScrollNeeded || scrolledToEnd);
+  }, []);
+
+  // On page change: scroll to top, reset atBottom, re-check after paint
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = 0;
+    setAtBottom(false);
+    const t = setTimeout(checkAtBottom, 120);
+    return () => clearTimeout(t);
+  }, [currentPage, checkAtBottom]);
 
   const navigateTo = useCallback(
     (newPage: number) => {
@@ -35,7 +56,6 @@ function AppContent() {
   // Keyboard navigation — respects scroll direction setting
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore when typing in an input
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -89,17 +109,25 @@ function AppContent() {
         style={{ backgroundColor: 'var(--color-primary)' }}
       />
 
-      {/* Page transitions */}
+      {/* Page transitions — this div is the single scroll container for each page */}
       <AnimatePresence initial={false} custom={direction} mode="popLayout">
         <motion.div
           key={currentPage}
+          ref={scrollRef}
           custom={direction}
           variants={variants}
           initial="enter"
           animate="center"
           exit="exit"
+          onScroll={checkAtBottom}
           className="page-content"
-          style={{ position: 'absolute', inset: 0, zIndex: 10 }}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 10,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+          }}
         >
           <CurrentComponent />
         </motion.div>
@@ -110,6 +138,7 @@ function AppContent() {
         currentPage={currentPage}
         totalPages={PAGES.length}
         onNavigate={navigateTo}
+        atBottom={atBottom}
       />
 
       {/* Settings gear */}

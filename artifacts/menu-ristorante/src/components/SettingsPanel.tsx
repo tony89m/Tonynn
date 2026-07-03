@@ -49,7 +49,7 @@ export function SettingsPanel() {
       {/* Gear trigger */}
       <button
         onClick={handleOpen}
-        className="absolute bottom-6 left-6 z-50 p-3 rounded-full transition-all duration-300"
+        className="absolute top-5 right-5 z-50 p-3 rounded-full transition-all duration-300"
         style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(8px)', color: 'rgba(255,255,255,0.45)' }}
         onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.9)'; }}
         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.45)'; }}
@@ -1232,8 +1232,8 @@ function TabLayout() {
           label="Dimensione logo"
           value={L.logoSize}
           min={32}
-          max={120}
-          step={4}
+          max={400}
+          step={8}
           display={`${L.logoSize}px`}
           onChange={v => upd('logoSize', v)}
         />
