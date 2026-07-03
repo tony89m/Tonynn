@@ -28,53 +28,52 @@ function frameBorderValue(layout: LayoutSettings, accentHex: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Scroll sentinels — IntersectionObserver, event-driven, no timers
+// Page root ref hook — scroll-event + ResizeObserver based detection.
+//
+// WHY not IntersectionObserver sentinels:
+//   AnimatePresence keeps the *exiting* page in the DOM during its exit
+//   animation. That page's sentinels fire false-atTop / false-atBottom events
+//   that race with the entering page's events and corrupt state.
+//   Scroll events are immune: the exiting page is `opacity:0 position:absolute`
+//   and receives no user-scroll events. ResizeObserver re-checks whenever
+//   content reflows (e.g. font load) so short pages are immediately detected.
 // ---------------------------------------------------------------------------
+function usePageRootRef() {
+  const { setAtTop, setAtBottom, registerScrollEl } = useContext(PageScrollContext);
+  const elRef = useRef<HTMLDivElement | null>(null);
 
-/** Invisible 1px element at the TOP of every page.
- *  When visible → at top (not scrolled). Triggers setAtTop. */
-function TopSentinel() {
-  const { setAtTop } = useContext(PageScrollContext);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setAtTop(entry.isIntersecting),
-      { threshold: 0, rootMargin: '0px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [setAtTop]);
-  return <div ref={ref} aria-hidden="true" style={{ height: 1, flexShrink: 0 }} />;
-}
-
-/** Invisible 1px element at the BOTTOM of every page.
- *  When visible → at bottom. Triggers setAtBottom.
- *  rootMargin bottom=80px triggers slightly before reaching the last pixel. */
-function BottomSentinel() {
-  const { setAtBottom } = useContext(PageScrollContext);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setAtBottom(entry.isIntersecting),
-      { threshold: 0, rootMargin: '0px 0px 80px 0px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [setAtBottom]);
-  return <div ref={ref} aria-hidden="true" style={{ height: 1, flexShrink: 0 }} />;
-}
-
-/** Every page wraps its root div with this hook to register the scroll container. */
-function usePageScrollRef() {
-  const { registerScrollEl } = useContext(PageScrollContext);
-  return useCallback(
-    (el: HTMLDivElement | null) => registerScrollEl(el),
+  // Callback ref: register element (never pass null upstream — see App.tsx note)
+  const callbackRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      elRef.current = el;
+      if (el) registerScrollEl(el);
+    },
     [registerScrollEl],
   );
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+
+    const check = () => {
+      setAtTop(el.scrollTop <= 2);
+      // 80px margin so arrows appear before the absolute last pixel
+      setAtBottom(el.scrollTop + el.clientHeight >= el.scrollHeight - 80);
+    };
+
+    check(); // immediate on mount
+
+    el.addEventListener('scroll', check, { passive: true });
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+
+    return () => {
+      el.removeEventListener('scroll', check);
+      ro.disconnect();
+    };
+  }, [setAtTop, setAtBottom]);
+
+  return callbackRef;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,11 +129,11 @@ export function PageCover() {
   const hasLogo     = layout.logoPosition !== 'hidden';
   const reservedTop = hasLogo ? layout.logoSize + 28 : 0;
   const cardBorder  = coverCardBorderValue(layout, accent);
-  const rootRef     = usePageScrollRef();
+  const rootRef     = usePageRootRef();
 
   return (
     <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative">
-      <TopSentinel />
+
 
       {hasLogo && (
         <div
@@ -203,7 +202,7 @@ export function PageCover() {
       </div>
 
       <FooterImages images={footerImages} />
-      <BottomSentinel />
+
     </div>
   );
 }
@@ -215,7 +214,7 @@ export function PageMainMenu() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
   const accent  = settings.accentColor;
-  const rootRef = usePageScrollRef();
+  const rootRef = usePageRootRef();
 
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
@@ -226,7 +225,7 @@ export function PageMainMenu() {
 
   return (
     <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative" style={outerPad}>
-      <TopSentinel />
+
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 flex-grow">
         {/* Left column */}
@@ -279,7 +278,7 @@ export function PageMainMenu() {
       </div>
 
       <FooterImages images={footerImages} />
-      <BottomSentinel />
+
     </div>
   );
 }
@@ -291,7 +290,7 @@ export function PageAdditions() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
   const accent  = settings.accentColor;
-  const rootRef = usePageScrollRef();
+  const rootRef = usePageRootRef();
 
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
@@ -302,7 +301,7 @@ export function PageAdditions() {
 
   return (
     <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative" style={outerPad}>
-      <TopSentinel />
+
 
       <div className="text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
         <h1 className="font-heading text-accent uppercase inline-block"
@@ -339,7 +338,7 @@ export function PageAdditions() {
       </div>
 
       <FooterImages images={footerImages} />
-      <BottomSentinel />
+
     </div>
   );
 }
@@ -351,7 +350,7 @@ export function PageSpecial() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
   const accent  = settings.accentColor;
-  const rootRef = usePageScrollRef();
+  const rootRef = usePageRootRef();
 
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
@@ -366,7 +365,7 @@ export function PageSpecial() {
       className="w-full h-full flex flex-col items-center overflow-y-auto relative"
       style={outerPad}
     >
-      <TopSentinel />
+
 
       {/* Centered title */}
       <div className="w-full text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
@@ -419,7 +418,7 @@ export function PageSpecial() {
       </div>
 
       <FooterImages images={footerImages} />
-      <BottomSentinel />
+
     </div>
   );
 }

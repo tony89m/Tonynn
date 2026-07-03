@@ -23,10 +23,13 @@ function AppContent() {
   const [atBottom, setAtBottom]       = useState(false);
   const [atTop, setAtTop]             = useState(true);
 
-  // Reference to the current page's scroll container (registered by each page)
+  // Reference to the current page's scroll container (registered by each page).
+  // Never clear on null: the old page fires registerScrollEl(null) when unmounting
+  // AFTER the new page has already registered its element — clearing would break
+  // the scroll-to-top button.
   const scrollElRef = useRef<HTMLDivElement | null>(null);
   const registerScrollEl = useCallback((el: HTMLDivElement | null) => {
-    scrollElRef.current = el;
+    if (el !== null) scrollElRef.current = el;
   }, []);
 
   const { doubleBackground, scrollDirection } = state.settings;
