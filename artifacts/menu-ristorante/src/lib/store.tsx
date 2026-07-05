@@ -55,7 +55,11 @@ export interface MenuData {
 
 export interface HomePageButton {
   id: string;
+  /** 'text' = show label string; 'image' = show an image inside the button frame */
+  mode: 'text' | 'image';
   label: string;
+  imageUrl: string;       // used when mode === 'image'
+  imageHeight: number;    // px height of the image inside the button, default 48
   /** ID of the target section: 'cover' | 'main' | 'additions' | 'special' | future custom IDs */
   targetPageId: string;
   visible: boolean;
@@ -75,9 +79,9 @@ export const defaultHomePage: HomePageSettings = {
   logoSize: 120,
   bgImage: { url: '', opacity: 25 },
   buttons: [
-    { id: 'btn_menu',   label: 'Menù',          targetPageId: 'cover',     visible: true },
-    { id: 'btn_wines',  label: 'Carta dei Vini', targetPageId: 'wines',     visible: false },
-    { id: 'btn_drinks', label: 'Bevande',        targetPageId: 'beverages', visible: false },
+    { id: 'btn_menu',   mode: 'text', label: 'Menù',          imageUrl: '', imageHeight: 48, targetPageId: 'cover',     visible: true },
+    { id: 'btn_wines',  mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines',     visible: false },
+    { id: 'btn_drinks', mode: 'text', label: 'Bevande',        imageUrl: '', imageHeight: 48, targetPageId: 'beverages', visible: false },
   ],
 };
 
@@ -366,8 +370,12 @@ function safeHomePageButtons(raw: unknown): HomePageButton[] {
   return raw
     .filter(b => b !== null && typeof b === 'object' && typeof (b as HomePageButton).id === 'string')
     .map(b => ({
-      id:           String(b.id),
-      label:        typeof b.label === 'string' ? b.label : '',
+      id:          String(b.id),
+      mode:        b.mode === 'image' ? 'image' : 'text',
+      label:       typeof b.label === 'string' ? b.label : '',
+      imageUrl:    typeof b.imageUrl === 'string' ? b.imageUrl : '',
+      imageHeight: (typeof b.imageHeight === 'number' && Number.isFinite(b.imageHeight))
+                     ? Math.min(200, Math.max(16, b.imageHeight)) : 48,
       targetPageId: typeof b.targetPageId === 'string' ? b.targetPageId : 'cover',
       visible:      typeof b.visible === 'boolean' ? b.visible : true,
     }));

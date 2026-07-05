@@ -141,34 +141,47 @@ export function PageHome() {
           {visibleButtons.map(btn => {
             const targetIdx = resolveTargetPage(btn.targetPageId, true);
             const available = targetIdx >= 0;
+            const isImageMode = btn.mode === 'image' && btn.imageUrl;
             return (
               <button
                 key={btn.id}
                 onClick={() => available && navigateTo(targetIdx)}
                 disabled={!available}
-                className="w-full font-heading uppercase tracking-widest transition-all duration-300"
+                className="w-full transition-all duration-300 flex items-center justify-center"
                 style={{
-                  padding:       '1rem 2.5rem',
-                  border:        `1px solid rgba(var(--color-accent-rgb,212,168,67),${available ? 0.55 : 0.2})`,
-                  color:         available ? accent : 'rgba(255,255,255,0.25)',
-                  background:    'transparent',
-                  letterSpacing: '0.22em',
-                  fontSize:      '0.82rem',
-                  cursor:        available ? 'pointer' : 'default',
-                  opacity:       available ? 1 : 0.45,
+                  padding:    isImageMode ? '0.6rem 2rem' : '1rem 2.5rem',
+                  border:     `1px solid rgba(var(--color-accent-rgb,212,168,67),${available ? 0.55 : 0.2})`,
+                  background: 'transparent',
+                  cursor:     available ? 'pointer' : 'default',
+                  opacity:    available ? 1 : 0.45,
+                  ...(isImageMode ? {} : {
+                    color:         available ? accent : 'rgba(255,255,255,0.25)',
+                    letterSpacing: '0.22em',
+                    fontSize:      '0.82rem',
+                  }),
                 }}
                 onMouseEnter={e => {
                   if (available) {
                     (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.1)';
-                    (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.28em';
+                    if (!isImageMode) (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.28em';
                   }
                 }}
                 onMouseLeave={e => {
                   (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
-                  (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.22em';
+                  if (!isImageMode) (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.22em';
                 }}
               >
-                {btn.label}
+                {isImageMode ? (
+                  <img
+                    src={btn.imageUrl}
+                    alt={btn.label || ''}
+                    style={{ height: `${btn.imageHeight ?? 48}px` }}
+                    className="object-contain"
+                    onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                  />
+                ) : (
+                  <span className="font-heading uppercase tracking-widest">{btn.label}</span>
+                )}
               </button>
             );
           })}

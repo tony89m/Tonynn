@@ -1178,12 +1178,34 @@ function TabIngresso() {
       buttons: prev.buttons.map(b => b.id === id ? { ...b, [field]: value } : b),
     }));
 
+  // Shared hidden file input for button image uploads (tracks which btn by ref)
+  const btnImgFileRef   = useRef<HTMLInputElement>(null);
+  const btnImgTargetRef = useRef<string>('');
+
+  const handleBtnImgFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const id   = btnImgTargetRef.current;
+    if (!file || !id) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      updateHomePage(prev => ({
+        ...prev,
+        buttons: prev.buttons.map(b => b.id === id ? { ...b, imageUrl: reader.result as string } : b),
+      }));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }, [updateHomePage]);
+
   const addButton = () => {
     const newBtn: HomePageButton = {
-      id:           `btn_${Date.now()}`,
-      label:        'Nuovo pulsante',
+      id:          `btn_${Date.now()}`,
+      mode:        'text',
+      label:       'Nuovo pulsante',
+      imageUrl:    '',
+      imageHeight: 48,
       targetPageId: 'cover',
-      visible:      true,
+      visible:     true,
     };
     updateHomePage(prev => ({ ...prev, buttons: [...prev.buttons, newBtn] }));
   };
@@ -1310,18 +1332,105 @@ function TabIngresso() {
                   </div>
                 </div>
 
-                {/* Label */}
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-zinc-400 shrink-0 w-16">Testo</span>
-                  <input
-                    type="text"
-                    value={btn.label}
-                    onChange={e => updateBtn(btn.id, 'label', e.target.value)}
-                    placeholder="es. Menù"
-                    className="flex-1 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
-                    style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
-                  />
+                {/* Mode switcher: Testo / Immagine */}
+                <div className="flex gap-1.5">
+                  {(['text', 'image'] as const).map(m => (
+                    <button
+                      key={m}
+                      onClick={() => updateBtn(btn.id, 'mode', m)}
+                      className="flex-1 py-1.5 rounded-md text-xs font-medium transition-all"
+                      style={btn.mode === m
+                        ? { background: 'var(--color-accent)', color: '#000' }
+                        : { background: '#252525', color: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}
+                    >
+                      {m === 'text' ? 'Testo' : 'Immagine'}
+                    </button>
+                  ))}
                 </div>
+
+                {/* Text label (shown in text mode) */}
+                {btn.mode === 'text' && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-zinc-400 shrink-0 w-16">Testo</span>
+                    <input
+                      type="text"
+                      value={btn.label}
+                      onChange={e => updateBtn(btn.id, 'label', e.target.value)}
+                      placeholder="es. Menù"
+                      className="flex-1 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                      style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                    />
+                  </div>
+                )}
+
+                {/* Image upload (shown in image mode) */}
+                {btn.mode === 'image' && (() => {
+                  const isBtnDataUrl = btn.imageUrl.startsWith('data:');
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => { btnImgTargetRef.current = btn.id; btnImgFileRef.current?.click(); }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-zinc-800 border border-white/10 text-zinc-300 hover:border-white/30 hover:text-white transition-colors shrink-0"
+                        >
+                          <Upload className="w-3 h-3" />
+                          Dispositivo
+                        </button>
+                        <input
+                          type={isBtnDataUrl ? 'text' : 'url'}
+                          placeholder="oppure URL immagine…"
+                          readOnly={isBtnDataUrl}
+                          className="flex-1 min-w-0 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                          style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                          value={isBtnDataUrl ? '📷 Immagine dal dispositivo' : btn.imageUrl}
+                          onChange={e => !isBtnDataUrl && updateBtn(btn.id, 'imageUrl', e.target.value)}
+                        />
+                        {btn.imageUrl && (
+                          <button
+                            onClick={() => updateBtn(btn.id, 'imageUrl', '')}
+                            className="shrink-0 text-zinc-600 hover:text-red-400 transition-colors"
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+                      {/* Preview + height slider */}
+                      {btn.imageUrl && (
+                        <>
+                          <div className="flex justify-center py-2 rounded-lg" style={{ background: '#111' }}>
+                            <img
+                              src={btn.imageUrl}
+                              alt=""
+                              style={{ height: `${btn.imageHeight ?? 48}px` }}
+                              className="object-contain"
+                            />
+                          </div>
+                          <SliderRow
+                            label="Altezza immagine"
+                            value={btn.imageHeight ?? 48}
+                            min={16}
+                            max={200}
+                            step={4}
+                            display={`${btn.imageHeight ?? 48}px`}
+                            onChange={v => updateBtn(btn.id, 'imageHeight', v)}
+                          />
+                        </>
+                      )}
+                      {/* Alt text for accessibility / fallback */}
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-zinc-500 shrink-0 w-16">Alt/titolo</span>
+                        <input
+                          type="text"
+                          value={btn.label}
+                          onChange={e => updateBtn(btn.id, 'label', e.target.value)}
+                          placeholder="testo alternativo"
+                          className="flex-1 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                          style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Target section */}
                 <div className="flex items-center gap-2">
@@ -1358,6 +1467,15 @@ function TabIngresso() {
               <Plus className="w-4 h-4" />
               Aggiungi pulsante
             </button>
+
+            {/* Shared hidden input for button image uploads */}
+            <input
+              ref={btnImgFileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleBtnImgFile}
+            />
           </LayoutSection>
         </>
       )}
