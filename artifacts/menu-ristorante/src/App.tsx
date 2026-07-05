@@ -36,9 +36,9 @@ function AppContent() {
   const { doubleBackground, scrollDirection } = state.settings;
   const isVertical = scrollDirection === 'vertical';
 
-  // Navigation button sizing — matches the bottom navigation arrows
-  const btnSize  = layout.arrowSize === 'sm' ? 36 : layout.arrowSize === 'lg' ? 52 : 44;
-  const iconSize = layout.arrowSize === 'sm' ? 16 : layout.arrowSize === 'lg' ? 28 : 20;
+  // Top-corner buttons are intentionally small so they don't obscure content
+  const btnSize  = 28;
+  const iconSize = 13;
 
   // Reset scroll-state on every page change; sentinels in the new page will re-fire
   useEffect(() => {
@@ -68,20 +68,20 @@ function AppContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentPage, navigateTo]);
 
-  // Shared style for the top-corner nav buttons
-  const navBtnStyle = (enabled: boolean): React.CSSProperties => ({
+  // Shared style for the top-corner nav buttons (small, unobtrusive)
+  const navBtnStyle = (_enabled: boolean): React.CSSProperties => ({
     width:  btnSize,
     height: btnSize,
     borderRadius: '50%',
-    border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.28)',
-    background: 'rgba(0,0,0,0.38)',
-    backdropFilter: 'blur(10px)',
+    border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.22)',
+    background: 'rgba(0,0,0,0.32)',
+    backdropFilter: 'blur(8px)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    cursor: enabled ? 'pointer' : 'default',
-    pointerEvents: enabled ? 'auto' : 'none',
-    transition: 'background 0.2s, transform 0.2s',
+    cursor: 'pointer',
+    transition: 'background 0.2s',
+    flexShrink: 0,
   });
 
   const variants = {
@@ -114,6 +114,17 @@ function AppContent() {
         {/* Background fill */}
         <div className="absolute inset-0 z-0 transition-colors duration-700"
              style={{ backgroundColor: 'var(--color-primary)' }} />
+
+        {/* Top gradient — soft clearance zone so scrolling text fades
+            under the top-corner buttons rather than clipping into them */}
+        <div
+          aria-hidden="true"
+          className="absolute top-0 left-0 right-0 pointer-events-none z-40"
+          style={{
+            height: 54,
+            background: 'linear-gradient(to bottom, var(--color-primary) 0%, transparent 100%)',
+          }}
+        />
 
         {/* Page transitions */}
         <AnimatePresence initial={false} custom={direction} mode="popLayout">
@@ -155,7 +166,7 @@ function AppContent() {
               exit={{ opacity: 0, scale: 0.7 }}
               transition={{ duration: 0.22 }}
               className="absolute z-50 flex items-center"
-              style={{ top: 20, right: 72, gap: 8 }}
+              style={{ top: 8, right: 44, gap: 6 }}
             >
               {/* Home — go to first page */}
               <button

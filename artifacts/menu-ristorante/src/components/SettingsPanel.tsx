@@ -49,13 +49,13 @@ export function SettingsPanel() {
       {/* Gear trigger */}
       <button
         onClick={handleOpen}
-        className="absolute top-5 right-5 z-50 p-3 rounded-full transition-all duration-300"
-        style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(8px)', color: 'rgba(255,255,255,0.45)' }}
+        className="absolute top-2 right-2 z-50 p-1.5 rounded-full transition-all duration-300"
+        style={{ background: 'rgba(0,0,0,0.32)', backdropFilter: 'blur(8px)', color: 'rgba(255,255,255,0.40)' }}
         onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.9)'; }}
-        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.45)'; }}
+        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.40)'; }}
         aria-label="Impostazioni"
       >
-        <SettingsIcon className="w-5 h-5" />
+        <SettingsIcon className="w-4 h-4" />
       </button>
 
       {/* Backdrop + panel */}
@@ -1317,6 +1317,25 @@ function TabLayout() {
   const upd = <K extends keyof LayoutSettings>(key: K, val: LayoutSettings[K]) =>
     updateLayout(prev => ({ ...prev, [key]: val }));
 
+  // Background-image file upload (shared hidden input; bgFileIdxRef tracks which slot)
+  const bgFileRef    = useRef<HTMLInputElement>(null);
+  const bgFileIdxRef = useRef<number>(0);
+  const handleBgFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      const idx = bgFileIdxRef.current;
+      updateLayout(prev => ({
+        ...prev,
+        bgImages: prev.bgImages.map((bg, i) => i === idx ? { ...bg, url: dataUrl } : bg),
+      }));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = ''; // allow re-selecting the same file
+  }, [updateLayout]);
+
   return (
     <div className="space-y-3 pb-10">
       {/* ── Cover — Logo ── */}
@@ -1576,37 +1595,83 @@ function TabLayout() {
       {/* ── Immagini di sfondo ── */}
       <LayoutSection title="Immagini di sfondo (per pagina)">
         <p className="text-xs text-zinc-500 leading-snug mb-1">
-          Incolla l'URL di un'immagine per ciascuna pagina. Usa l'opacità per renderla trasparente sullo sfondo.
+          Carica dal dispositivo o incolla un URL. L'opacità controlla quanto l'immagine traspare sullo sfondo.
         </p>
-        {(['Cover', 'Menù principale', 'Aggiunte', 'Special'] as const).map((name, idx) => (
-          <div key={idx} className="space-y-1.5">
-            <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider pt-1">{name}</p>
-            <input
-              type="url"
-              placeholder="https://..."
-              className="w-full px-3 py-2 rounded-lg text-sm bg-zinc-900 border border-white/10 text-white focus:outline-none focus:border-white/30 transition-colors"
-              value={L.bgImages[idx]?.url ?? ''}
-              onChange={e => updateLayout(prev => ({
-                ...prev,
-                bgImages: prev.bgImages.map((bg, i) => i === idx ? { ...bg, url: e.target.value } : bg),
-              }))}
-            />
-            {L.bgImages[idx]?.url && (
-              <SliderRow
-                label="Opacità immagine"
-                value={L.bgImages[idx].opacity}
-                min={5}
-                max={80}
-                step={5}
-                display={`${L.bgImages[idx].opacity}%`}
-                onChange={v => updateLayout(prev => ({
-                  ...prev,
-                  bgImages: prev.bgImages.map((bg, i) => i === idx ? { ...bg, opacity: v } : bg),
-                }))}
-              />
-            )}
-          </div>
-        ))}
+        {(['Cover', 'Menù principale', 'Aggiunte', 'Special'] as const).map((name, idx) => {
+          const bg = L.bgImages[idx] ?? { url: '', opacity: 25 };
+          const isDataUrl = bg.url.startsWith('data:');
+          return (
+            <div key={idx} className="space-y-1.5">
+              <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider pt-1">{name}</p>
+
+              {/* Upload row */}
+              <div className="flex items-center gap-2">
+                {/* Upload from device */}
+                <button
+                  onClick={() => { bgFileIdxRef.current = idx; bgFileRef.current?.click(); }}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs bg-zinc-800 border border-white/10 text-zinc-300 hover:border-white/30 hover:text-white transition-colors shrink-0"
+                  title="Carica dal dispositivo"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Dispositivo
+                </button>
+
+                {/* URL text input (show shortened path if data URL) */}
+                <input
+                  type={isDataUrl ? 'text' : 'url'}
+                  placeholder="oppure incolla un URL…"
+                  readOnly={isDataUrl}
+                  className="flex-1 min-w-0 px-3 py-2 rounded-lg text-sm bg-zinc-900 border border-white/10 text-white focus:outline-none focus:border-white/30 transition-colors"
+                  value={isDataUrl ? '📷 Immagine dal dispositivo' : bg.url}
+                  onChange={e => !isDataUrl && updateLayout(prev => ({
+                    ...prev,
+                    bgImages: prev.bgImages.map((b, i) => i === idx ? { ...b, url: e.target.value } : b),
+                  }))}
+                />
+
+                {/* Clear button — only when an image is set */}
+                {bg.url && (
+                  <button
+                    onClick={() => updateLayout(prev => ({
+                      ...prev,
+                      bgImages: prev.bgImages.map((b, i) => i === idx ? { ...b, url: '' } : b),
+                    }))}
+                    className="shrink-0 text-zinc-600 hover:text-red-400 transition-colors"
+                    aria-label="Rimuovi immagine"
+                    title="Rimuovi immagine"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+
+              {/* Opacity slider — only when image is set */}
+              {bg.url && (
+                <SliderRow
+                  label="Opacità immagine"
+                  value={bg.opacity}
+                  min={5}
+                  max={80}
+                  step={5}
+                  display={`${bg.opacity}%`}
+                  onChange={v => updateLayout(prev => ({
+                    ...prev,
+                    bgImages: prev.bgImages.map((b, i) => i === idx ? { ...b, opacity: v } : b),
+                  }))}
+                />
+              )}
+            </div>
+          );
+        })}
+
+        {/* Shared hidden file input */}
+        <input
+          ref={bgFileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleBgFile}
+        />
       </LayoutSection>
 
       {/* ── Navigazione ── */}
