@@ -5,7 +5,7 @@ import { PageCover, PageMainMenu, PageAdditions, PageSpecial } from './component
 import { Navigation } from './components/Navigation';
 import { SettingsPanel } from './components/SettingsPanel';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronUp } from 'lucide-react';
+import { ChevronUp, Home } from 'lucide-react';
 
 const PAGES = [
   { id: 'cover',     component: PageCover },
@@ -32,8 +32,13 @@ function AppContent() {
     if (el !== null) scrollElRef.current = el;
   }, []);
 
+  const { layout } = state;
   const { doubleBackground, scrollDirection } = state.settings;
   const isVertical = scrollDirection === 'vertical';
+
+  // Navigation button sizing — matches the bottom navigation arrows
+  const btnSize  = layout.arrowSize === 'sm' ? 36 : layout.arrowSize === 'lg' ? 52 : 44;
+  const iconSize = layout.arrowSize === 'sm' ? 16 : layout.arrowSize === 'lg' ? 28 : 20;
 
   // Reset scroll-state on every page change; sentinels in the new page will re-fire
   useEffect(() => {
@@ -63,9 +68,21 @@ function AppContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentPage, navigateTo]);
 
-  const scrollToTop = useCallback(() => {
-    scrollElRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  // Shared style for the top-corner nav buttons
+  const navBtnStyle = (enabled: boolean): React.CSSProperties => ({
+    width:  btnSize,
+    height: btnSize,
+    borderRadius: '50%',
+    border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.28)',
+    background: 'rgba(0,0,0,0.38)',
+    backdropFilter: 'blur(10px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: enabled ? 'pointer' : 'default',
+    pointerEvents: enabled ? 'auto' : 'none',
+    transition: 'background 0.2s, transform 0.2s',
+  });
 
   const variants = {
     enter: (dir: number) => ({
@@ -109,26 +126,67 @@ function AppContent() {
             exit="exit"
             style={{ position: 'absolute', inset: 0, zIndex: 10 }}
           >
+            {/* Per-page background image */}
+            {layout.bgImages[currentPage]?.url && (
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute', inset: 0, zIndex: 0,
+                  backgroundImage: `url(${layout.bgImages[currentPage].url})`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                  opacity: layout.bgImages[currentPage].opacity / 100,
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
             <CurrentComponent />
           </motion.div>
         </AnimatePresence>
 
-        {/* Scroll-to-top button — top-right, appears when scrolled away from top */}
+        {/* Top-right nav buttons: back (prev page) + home (page 0).
+            Appear when not on the first page, sized to match arrowSize setting. */}
         <AnimatePresence>
-          {!atTop && (
-            <motion.button
-              key="scroll-top"
+          {currentPage > 0 && (
+            <motion.div
+              key="top-nav"
               initial={{ opacity: 0, scale: 0.7 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.7 }}
               transition={{ duration: 0.22 }}
-              onClick={scrollToTop}
-              aria-label="Torna in cima"
-              className="absolute z-50 flex items-center justify-center rounded-full bg-black/40 text-accent border border-accent/30 hover:bg-black/60 hover:border-accent/60 transition-colors backdrop-blur-sm"
-              style={{ top: 20, right: 72, width: 40, height: 40 }}
+              className="absolute z-50 flex items-center"
+              style={{ top: 20, right: 72, gap: 8 }}
             >
-              <ChevronUp size={20} />
-            </motion.button>
+              {/* Home — go to first page */}
+              <button
+                onClick={() => navigateTo(0)}
+                aria-label="Prima pagina"
+                style={navBtnStyle(true)}
+                onMouseEnter={e => {
+                  (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+                }}
+                onMouseLeave={e => {
+                  (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+                }}
+              >
+                <Home size={iconSize} className="text-accent" strokeWidth={1.5} />
+              </button>
+
+              {/* Back — go to previous page */}
+              <button
+                onClick={() => navigateTo(currentPage - 1)}
+                aria-label="Pagina precedente"
+                style={navBtnStyle(true)}
+                onMouseEnter={e => {
+                  (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+                }}
+                onMouseLeave={e => {
+                  (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+                }}
+              >
+                <ChevronUp size={iconSize} className="text-accent" strokeWidth={1.5} />
+              </button>
+            </motion.div>
           )}
         </AnimatePresence>
 

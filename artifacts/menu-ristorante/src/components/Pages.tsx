@@ -183,7 +183,7 @@ export function PageCover() {
               <li key={idx} className="flex items-start gap-3" style={{ marginBottom: '0.6em' }}>
                 <span className="text-accent font-bold shrink-0 text-lg leading-snug">·</span>
                 <span className="font-body leading-snug"
-                      style={{ fontSize: `${layout.itemNameSize * 0.88}em`, opacity: 'var(--text-opacity)' }}>
+                      style={{ fontSize: `${layout.itemNameSize * 0.88 * layout.rulesTextSize}em`, opacity: 'var(--text-opacity)' }}>
                   {rule}
                 </span>
               </li>
@@ -195,7 +195,7 @@ export function PageCover() {
                         marginBottom: `${layout.coverCardPaddingV * 0.5}rem` }} />
 
           <p className="font-body leading-relaxed text-center whitespace-pre-line"
-             style={{ opacity: 'var(--text-opacity)', fontSize: `${layout.itemDescSize * 0.9}em` }}>
+             style={{ opacity: 'var(--text-opacity)', fontSize: `${layout.itemDescSize * 0.9 * layout.rulesTextSize}em` }}>
             {menu.rulesExplanation}
           </p>
         </div>

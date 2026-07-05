@@ -1429,6 +1429,15 @@ function TabLayout() {
           display={`${L.coverCardRadius}px`}
           onChange={v => upd('coverCardRadius', v)}
         />
+        <SliderRow
+          label="Grandezza testo istruzioni"
+          value={L.rulesTextSize}
+          min={0.6}
+          max={1.8}
+          step={0.05}
+          display={`${Math.round(L.rulesTextSize * 100)}%`}
+          onChange={v => upd('rulesTextSize', v)}
+        />
       </LayoutSection>
 
       {/* ── Margini pagine ── */}
@@ -1562,6 +1571,42 @@ function TabLayout() {
           display={`${L.accentLineOpacity}%`}
           onChange={v => upd('accentLineOpacity', v)}
         />
+      </LayoutSection>
+
+      {/* ── Immagini di sfondo ── */}
+      <LayoutSection title="Immagini di sfondo (per pagina)">
+        <p className="text-xs text-zinc-500 leading-snug mb-1">
+          Incolla l'URL di un'immagine per ciascuna pagina. Usa l'opacità per renderla trasparente sullo sfondo.
+        </p>
+        {(['Cover', 'Menù principale', 'Aggiunte', 'Special'] as const).map((name, idx) => (
+          <div key={idx} className="space-y-1.5">
+            <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider pt-1">{name}</p>
+            <input
+              type="url"
+              placeholder="https://..."
+              className="w-full px-3 py-2 rounded-lg text-sm bg-zinc-900 border border-white/10 text-white focus:outline-none focus:border-white/30 transition-colors"
+              value={L.bgImages[idx]?.url ?? ''}
+              onChange={e => updateLayout(prev => ({
+                ...prev,
+                bgImages: prev.bgImages.map((bg, i) => i === idx ? { ...bg, url: e.target.value } : bg),
+              }))}
+            />
+            {L.bgImages[idx]?.url && (
+              <SliderRow
+                label="Opacità immagine"
+                value={L.bgImages[idx].opacity}
+                min={5}
+                max={80}
+                step={5}
+                display={`${L.bgImages[idx].opacity}%`}
+                onChange={v => updateLayout(prev => ({
+                  ...prev,
+                  bgImages: prev.bgImages.map((bg, i) => i === idx ? { ...bg, opacity: v } : bg),
+                }))}
+              />
+            )}
+          </div>
+        ))}
       </LayoutSection>
 
       {/* ── Navigazione ── */}

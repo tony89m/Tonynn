@@ -108,6 +108,10 @@ export interface LayoutSettings {
   showArrows: boolean;
   showDots: boolean;
   arrowSize: 'sm' | 'md' | 'lg';
+  // ── Background images (one per page) ──
+  bgImages: { url: string; opacity: number }[];
+  // ── Cover rules text ──
+  rulesTextSize: number;     // multiplier 0.6–1.8
 }
 
 export interface StoreState {
@@ -238,6 +242,15 @@ export const defaultLayout: LayoutSettings = {
   showArrows: true,
   showDots: true,
   arrowSize: 'md',
+  // Background images
+  bgImages: [
+    { url: '', opacity: 25 },
+    { url: '', opacity: 25 },
+    { url: '', opacity: 25 },
+    { url: '', opacity: 25 },
+  ],
+  // Cover rules text multiplier
+  rulesTextSize: 1,
 };
 
 // ---------------------------------------------------------------------------
@@ -318,7 +331,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           },
           settings: { ...defaultSettings, ...ps },
           footerImages: safeFooterImages(parsed.footerImages),
-          layout: { ...defaultLayout, ...pl },
+          layout: {
+            ...defaultLayout,
+            ...pl,
+            bgImages: Array.isArray(pl.bgImages) && pl.bgImages.length >= 4
+              ? pl.bgImages.slice(0, 4).map((bg: { url?: string; opacity?: number }) => ({
+                  url:     typeof bg?.url     === 'string' ? bg.url     : '',
+                  opacity: typeof bg?.opacity === 'number' ? bg.opacity : 25,
+                }))
+              : defaultLayout.bgImages,
+          },
         };
       }
     } catch (e) {
