@@ -77,31 +77,56 @@ function usePageRootRef() {
 }
 
 // ---------------------------------------------------------------------------
-// Footer images strip
+// Footer images — individually positioned, filtered by page
 // ---------------------------------------------------------------------------
-function FooterImages({ images }: { images: FooterImage[] }) {
-  const visible = images.filter(img => img.imageUrl.trim());
+function FooterImages({ images, pageIndex }: { images: FooterImage[]; pageIndex: number }) {
+  const visible = images.filter(
+    img => img.imageUrl.trim() && (img.pages ?? [0, 1, 2, 3]).includes(pageIndex),
+  );
   if (visible.length === 0) return null;
   return (
-    <div className="absolute bottom-0 left-0 right-0 z-20 flex justify-center items-end gap-4 px-8 pb-2 pointer-events-none">
+    <>
       {visible.map(img => {
+        const posX   = img.posX   ?? 'center';
+        const posY   = img.posY   ?? 'bottom';
+        const height = img.height ?? 64;
+
+        // Compose CSS transform (may combine X + Y translations)
+        let transform = '';
+        if (posX === 'center') transform += 'translateX(-50%) ';
+        if (posY === 'middle') transform += 'translateY(-50%)';
+
+        const style: React.CSSProperties = {
+          position: 'absolute',
+          zIndex: 20,
+          pointerEvents: 'none',
+          ...(posX === 'left'   ? { left: '1rem' }
+            : posX === 'right'  ? { right: '1rem' }
+            :                    { left: '50%' }),
+          ...(posY === 'top'    ? { top: '1rem' }
+            : posY === 'bottom' ? { bottom: '0.5rem' }
+            :                    { top: '50%' }),
+          ...(transform.trim() ? { transform: transform.trim() } : {}),
+        };
+
         const inner = (
           <img
             src={img.imageUrl}
             alt={img.altText || ''}
-            className="h-16 md:h-20 object-contain rounded opacity-80 hover:opacity-100 transition-opacity"
+            style={{ height: `${height}px`, pointerEvents: 'auto' }}
+            className="object-contain rounded opacity-80 hover:opacity-100 transition-opacity"
             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
           />
         );
         return (
-          <div key={img.id} className="pointer-events-auto">
+          <div key={img.id} style={style}>
             {img.linkUrl
-              ? <a href={img.linkUrl} target="_blank" rel="noopener noreferrer">{inner}</a>
+              ? <a href={img.linkUrl} target="_blank" rel="noopener noreferrer" style={{ pointerEvents: 'auto' }}>{inner}</a>
               : inner}
           </div>
         );
       })}
-    </div>
+    </>
   );
 }
 
@@ -127,7 +152,7 @@ export function PageCover() {
   const { menu, settings, footerImages, layout } = state;
   const accent      = settings.accentColor;
   const hasLogo     = layout.logoPosition !== 'hidden';
-  const reservedTop = hasLogo ? layout.logoSize + 28 : 0;
+  const reservedTop = hasLogo ? layout.logoSize + 8 : 0;
   const cardBorder  = coverCardBorderValue(layout, accent);
   const rootRef     = usePageRootRef();
   const pt0         = layout.pageText[0];
@@ -156,7 +181,7 @@ export function PageCover() {
           paddingLeft:   `${layout.pagePaddingH}rem`,
           paddingRight:  `${layout.pagePaddingH}rem`,
           paddingTop:    `${Math.max(reservedTop, layout.pagePaddingV * 16)}px`,
-          paddingBottom: `${layout.pagePaddingV + 4}rem`,
+          paddingBottom: `${layout.pagePaddingV + 1}rem`,
         }}
       >
         <div
@@ -203,7 +228,7 @@ export function PageCover() {
         </div>
       </div>
 
-      <FooterImages images={footerImages} />
+      <FooterImages images={footerImages} pageIndex={0} />
 
     </div>
   );
@@ -280,7 +305,7 @@ export function PageMainMenu() {
         </div>
       </div>
 
-      <FooterImages images={footerImages} />
+      <FooterImages images={footerImages} pageIndex={1} />
 
     </div>
   );
@@ -341,7 +366,7 @@ export function PageAdditions() {
         </div>
       </div>
 
-      <FooterImages images={footerImages} />
+      <FooterImages images={footerImages} pageIndex={2} />
 
     </div>
   );
@@ -422,7 +447,7 @@ export function PageSpecial() {
         </p>
       </div>
 
-      <FooterImages images={footerImages} />
+      <FooterImages images={footerImages} pageIndex={3} />
 
     </div>
   );

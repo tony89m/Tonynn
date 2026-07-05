@@ -54,6 +54,14 @@ export interface FooterImage {
   imageUrl: string;
   linkUrl: string;
   altText: string;
+  /** Which page indices (0–3) should show this image. Default: all pages. */
+  pages: number[];
+  /** Horizontal anchor within the page */
+  posX: 'left' | 'center' | 'right';
+  /** Vertical anchor within the page */
+  posY: 'top' | 'middle' | 'bottom';
+  /** Rendered height in px */
+  height: number;
 }
 
 export interface SettingsData {
@@ -227,7 +235,7 @@ export const defaultLayout: LayoutSettings = {
   logoPosition: 'top-left',
   logoSize: 64,
   coverTitleSize: 3.5,
-  coverCardMaxWidth: 32,
+  coverCardMaxWidth: 44,
   coverCardPaddingH: 2,
   coverCardPaddingV: 2,
   coverCardBgOpacity: 20,
@@ -288,13 +296,32 @@ function safeMenuSection(value: unknown, fallback: MenuItem[]): MenuItem[] {
 
 function safeFooterImages(value: unknown): FooterImage[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(
-    (img): img is FooterImage =>
-      img !== null &&
-      typeof img === 'object' &&
-      typeof (img as FooterImage).id === 'string' &&
-      typeof (img as FooterImage).imageUrl === 'string',
-  );
+  return value
+    .filter(
+      (img): img is Record<string, unknown> =>
+        img !== null &&
+        typeof img === 'object' &&
+        typeof (img as FooterImage).id === 'string' &&
+        typeof (img as FooterImage).imageUrl === 'string',
+    )
+    .map(img => ({
+      id:       img.id as string,
+      imageUrl: img.imageUrl as string,
+      linkUrl:  typeof img.linkUrl  === 'string' ? img.linkUrl  : '',
+      altText:  typeof img.altText  === 'string' ? img.altText  : '',
+      pages: (() => {
+        if (!Array.isArray(img.pages)) return [0, 1, 2, 3];
+        const valid = [...new Set(
+          (img.pages as unknown[]).filter(p => Number.isInteger(p) && (p as number) >= 0 && (p as number) <= 3) as number[]
+        )].sort((a, b) => a - b);
+        return valid.length > 0 ? valid : [0, 1, 2, 3];
+      })(),
+      posX:   (['left', 'center', 'right'] as const).includes(img.posX as 'left') ? img.posX as FooterImage['posX'] : 'center',
+      posY:   (['top', 'middle', 'bottom'] as const).includes(img.posY as 'top') ? img.posY as FooterImage['posY'] : 'bottom',
+      height: (typeof img.height === 'number' && Number.isFinite(img.height))
+                ? Math.min(200, Math.max(24, img.height))
+                : 64,
+    }));
 }
 
 // ---------------------------------------------------------------------------

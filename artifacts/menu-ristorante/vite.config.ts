@@ -64,6 +64,13 @@ export default defineConfig({
     outDir: path.resolve(import.meta.dirname, 'dist/public'),
     emptyOutDir: true,
   },
+  optimizeDeps: {
+    // @imgly/background-removal ships WASM workers and dynamically imports
+    // onnxruntime-web at runtime. Pre-bundling it with esbuild fails because
+    // esbuild cannot resolve the onnxruntime conditional imports at build time.
+    // Excluding it here lets Vite serve it as-is so the dynamic import works.
+    exclude: ['@imgly/background-removal', 'onnxruntime-web'],
+  },
   server: {
     port,
     strictPort: true,

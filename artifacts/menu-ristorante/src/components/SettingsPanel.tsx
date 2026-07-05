@@ -1142,21 +1142,36 @@ function TabContenuti() {
 // ---------------------------------------------------------------------------
 // Tab 4 — Footer / Immagini
 // ---------------------------------------------------------------------------
+
+const FOOTER_PAGE_LABELS = ['Cover', 'Menù', 'Aggiunte', 'Special'] as const;
+
 function TabFooter() {
   const { state, updateFooterImages } = useStore();
   const { footerImages } = state;
 
+  // Shared hidden file input for device uploads
+  const footerFileRef  = useRef<HTMLInputElement>(null);
+  const footerFileIdRef = useRef<string>('');
+
+  // Per-image bg-removal state
+  const [removingBgId, setRemovingBgId] = useState<string | null>(null);
+  const [bgErrors, setBgErrors]         = useState<Record<string, string>>({});
+
   const addImage = () => {
     const newImg: FooterImage = {
-      id: `footer_${Date.now()}`,
+      id:       `footer_${Date.now()}`,
       imageUrl: '',
-      linkUrl: '',
-      altText: '',
+      linkUrl:  '',
+      altText:  '',
+      pages:    [0, 1, 2, 3],
+      posX:     'center',
+      posY:     'bottom',
+      height:   64,
     };
     updateFooterImages(prev => [...prev, newImg]);
   };
 
-  const updateImage = (id: string, field: keyof FooterImage, value: string) => {
+  const updateImg = <K extends keyof FooterImage>(id: string, field: K, value: FooterImage[K]) => {
     updateFooterImages(prev => prev.map(img => (img.id === id ? { ...img, [field]: value } : img)));
   };
 
@@ -1174,10 +1189,43 @@ function TabFooter() {
     });
   };
 
+  const handleFooterFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      const id = footerFileIdRef.current;
+      updateFooterImages(prev => prev.map(img => img.id === id ? { ...img, imageUrl: dataUrl } : img));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }, [updateFooterImages]);
+
+  const handleRemoveBg = async (id: string, imageUrl: string) => {
+    if (removingBgId) return;
+    setRemovingBgId(id);
+    setBgErrors(prev => ({ ...prev, [id]: '' }));
+    try {
+      const { removeBackground } = await import('@imgly/background-removal');
+      const resultBlob = await removeBackground(imageUrl);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        updateFooterImages(prev => prev.map(img => img.id === id ? { ...img, imageUrl: reader.result as string } : img));
+        setRemovingBgId(null);
+      };
+      reader.readAsDataURL(resultBlob);
+    } catch (err) {
+      console.error('Footer bg removal failed:', err);
+      setBgErrors(prev => ({ ...prev, [id]: 'Rimozione sfondo fallita. Riprova.' }));
+      setRemovingBgId(null);
+    }
+  };
+
   return (
     <div className="space-y-5 pb-10">
       <p className="text-xs text-zinc-500 leading-relaxed">
-        Aggiungi immagini che appariranno a piè di pagina su tutte le pagine del menù. Incolla l'URL dell'immagine e, opzionalmente, un link da aprire al click.
+        Aggiungi immagini posizionabili liberamente su ogni pagina del menù. Puoi caricarle dal dispositivo, incollarle come URL, rimuovere lo sfondo e scegliere su quali pagine visualizzarle.
       </p>
 
       {footerImages.length === 0 && (
@@ -1190,76 +1238,211 @@ function TabFooter() {
         </div>
       )}
 
-      {footerImages.map((img, idx) => (
-        <div
-          key={img.id}
-          className="rounded-xl p-4 space-y-3"
-          style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.07)' }}
-        >
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs text-zinc-500 font-medium uppercase tracking-widest">Immagine {idx + 1}</span>
-            <div className="flex items-center gap-1">
-              <button onClick={() => moveImage(idx, -1)} disabled={idx === 0} className="p-1 text-zinc-500 hover:text-white disabled:opacity-20 rounded">
-                <ChevronUp className="w-3.5 h-3.5" />
+      {footerImages.map((img, idx) => {
+        const pages  = img.pages  ?? [0, 1, 2, 3];
+        const posX   = img.posX   ?? 'center';
+        const posY   = img.posY   ?? 'bottom';
+        const height = img.height ?? 64;
+        const isDataUrl = img.imageUrl.startsWith('data:');
+        const isRemoving = removingBgId === img.id;
+
+        return (
+          <div
+            key={img.id}
+            className="rounded-xl p-4 space-y-3"
+            style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.07)' }}
+          >
+            {/* ── Header row ── */}
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs text-zinc-500 font-medium uppercase tracking-widest">Immagine {idx + 1}</span>
+              <div className="flex items-center gap-1">
+                <button onClick={() => moveImage(idx, -1)} disabled={idx === 0}
+                  className="p-1 text-zinc-500 hover:text-white disabled:opacity-20 rounded">
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => moveImage(idx, 1)} disabled={idx === footerImages.length - 1}
+                  className="p-1 text-zinc-500 hover:text-white disabled:opacity-20 rounded">
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => deleteImage(img.id)}
+                  className="p-1 text-zinc-500 hover:text-red-400 rounded transition-colors ml-1">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* ── Preview ── */}
+            {img.imageUrl && (
+              <div
+                className="flex justify-center py-2 rounded-lg"
+                style={{ background: 'repeating-conic-gradient(#2a2a2a 0% 25%, #1a1a1a 0% 50%) 0 0 / 12px 12px' }}
+              >
+                <img
+                  src={img.imageUrl}
+                  alt={img.altText || 'preview'}
+                  style={{ height: `${Math.min(height, 80)}px` }}
+                  className="object-contain rounded opacity-90"
+                  onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
+              </div>
+            )}
+
+            {/* ── Upload row ── */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => { footerFileIdRef.current = img.id; footerFileRef.current?.click(); }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs bg-zinc-800 border border-white/10 text-zinc-300 hover:border-white/30 hover:text-white transition-colors shrink-0"
+                title="Carica dal dispositivo"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                Dispositivo
               </button>
-              <button onClick={() => moveImage(idx, 1)} disabled={idx === footerImages.length - 1} className="p-1 text-zinc-500 hover:text-white disabled:opacity-20 rounded">
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              <button onClick={() => deleteImage(img.id)} className="p-1 text-zinc-500 hover:text-red-400 rounded transition-colors ml-1">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              <input
+                type={isDataUrl ? 'text' : 'url'}
+                placeholder="oppure incolla un URL…"
+                readOnly={isDataUrl}
+                className="flex-1 min-w-0 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                value={isDataUrl ? '📷 Immagine dal dispositivo' : img.imageUrl}
+                onChange={e => !isDataUrl && updateImg(img.id, 'imageUrl', e.target.value)}
+              />
+              {img.imageUrl && (
+                <button
+                  onClick={() => updateImg(img.id, 'imageUrl', '')}
+                  className="shrink-0 text-zinc-600 hover:text-red-400 transition-colors"
+                  title="Rimuovi immagine"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+
+            {/* ── Remove background ── */}
+            {img.imageUrl && (
+              <div className="space-y-1">
+                <button
+                  onClick={() => handleRemoveBg(img.id, img.imageUrl)}
+                  disabled={isRemoving || !!removingBgId}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors w-full justify-center disabled:opacity-50"
+                  style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)', color: '#d4a843' }}
+                >
+                  {isRemoving
+                    ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Elaborazione…</>
+                    : <><Scissors className="w-3.5 h-3.5" /> Rimuovi sfondo</>}
+                </button>
+                {bgErrors[img.id] && (
+                  <p className="text-xs text-red-400 text-center">{bgErrors[img.id]}</p>
+                )}
+              </div>
+            )}
+
+            {/* ── Page visibility ── */}
+            <div className="space-y-1.5">
+              <p className="text-xs text-zinc-500 uppercase tracking-widest">Mostra su</p>
+              <div className="flex gap-2 flex-wrap">
+                {FOOTER_PAGE_LABELS.map((label, pageIdx) => {
+                  const active = pages.includes(pageIdx);
+                  return (
+                    <button
+                      key={pageIdx}
+                      onClick={() => {
+                        const newPages = active
+                          ? pages.filter(p => p !== pageIdx)
+                          : [...pages, pageIdx].sort((a, b) => a - b);
+                        updateImg(img.id, 'pages', newPages);
+                      }}
+                      className="px-3 py-1 rounded-full text-xs font-medium transition-all"
+                      style={{
+                        background: active ? 'rgba(212,168,67,0.18)' : '#252525',
+                        border:     active ? '1px solid rgba(212,168,67,0.5)' : '1px solid rgba(255,255,255,0.08)',
+                        color:      active ? '#d4a843' : '#888',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ── Position ── */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <p className="text-xs text-zinc-500 uppercase tracking-widest">Posizione X</p>
+                <div className="flex gap-1.5">
+                  {(['left', 'center', 'right'] as const).map(v => (
+                    <button key={v} onClick={() => updateImg(img.id, 'posX', v)}
+                      className="flex-1 py-1.5 rounded-lg text-xs font-medium transition-all"
+                      style={{
+                        background: posX === v ? 'rgba(212,168,67,0.18)' : '#252525',
+                        border:     posX === v ? '1px solid rgba(212,168,67,0.5)' : '1px solid rgba(255,255,255,0.08)',
+                        color:      posX === v ? '#d4a843' : '#888',
+                      }}>
+                      {v === 'left' ? '←' : v === 'right' ? '→' : '↔'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-xs text-zinc-500 uppercase tracking-widest">Posizione Y</p>
+                <div className="flex gap-1.5">
+                  {(['top', 'middle', 'bottom'] as const).map(v => (
+                    <button key={v} onClick={() => updateImg(img.id, 'posY', v)}
+                      className="flex-1 py-1.5 rounded-lg text-xs font-medium transition-all"
+                      style={{
+                        background: posY === v ? 'rgba(212,168,67,0.18)' : '#252525',
+                        border:     posY === v ? '1px solid rgba(212,168,67,0.5)' : '1px solid rgba(255,255,255,0.08)',
+                        color:      posY === v ? '#d4a843' : '#888',
+                      }}>
+                      {v === 'top' ? '↑' : v === 'bottom' ? '↓' : '↕'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* ── Height ── */}
+            <SliderRow
+              label="Altezza immagine"
+              value={height}
+              min={24}
+              max={200}
+              step={4}
+              display={`${height}px`}
+              onChange={v => updateImg(img.id, 'height', v)}
+            />
+
+            {/* ── Link + Alt ── */}
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center gap-2">
+                <LinkIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                <input
+                  type="url"
+                  value={img.linkUrl}
+                  onChange={e => updateImg(img.id, 'linkUrl', e.target.value)}
+                  placeholder="Link al click (opzionale)"
+                  className="flex-grow rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                  style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-3.5 h-3.5 text-zinc-500 shrink-0 text-center text-xs">A</span>
+                <input
+                  type="text"
+                  value={img.altText}
+                  onChange={e => updateImg(img.id, 'altText', e.target.value)}
+                  placeholder="Testo alternativo (accessibilità)"
+                  className="flex-grow rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                  style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                />
+              </div>
             </div>
           </div>
+        );
+      })}
 
-          {/* Preview */}
-          {img.imageUrl && (
-            <div className="flex justify-center py-2">
-              <img
-                src={img.imageUrl}
-                alt={img.altText || 'preview'}
-                className="h-14 object-contain rounded opacity-80"
-                onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-              />
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <ImageIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-              <input
-                type="url"
-                value={img.imageUrl}
-                onChange={e => updateImage(img.id, 'imageUrl', e.target.value)}
-                placeholder="URL immagine (https://...)"
-                className="flex-grow rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
-                style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <LinkIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-              <input
-                type="url"
-                value={img.linkUrl}
-                onChange={e => updateImage(img.id, 'linkUrl', e.target.value)}
-                placeholder="Link al click (opzionale)"
-                className="flex-grow rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
-                style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3.5 h-3.5 text-zinc-500 shrink-0 text-center text-xs">A</span>
-              <input
-                type="text"
-                value={img.altText}
-                onChange={e => updateImage(img.id, 'altText', e.target.value)}
-                placeholder="Testo alternativo (accessibilità)"
-                className="flex-grow rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
-                style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
-              />
-            </div>
-          </div>
-        </div>
-      ))}
+      {/* Shared hidden file input */}
+      <input ref={footerFileRef} type="file" accept="image/*" className="hidden" onChange={handleFooterFile} />
 
       <button
         onClick={addImage}
@@ -1564,7 +1747,7 @@ function TabLayout() {
           label="Larghezza massima"
           value={L.coverCardMaxWidth}
           min={16}
-          max={52}
+          max={60}
           step={1}
           display={`${L.coverCardMaxWidth}rem`}
           onChange={v => upd('coverCardMaxWidth', v)}
