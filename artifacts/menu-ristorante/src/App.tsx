@@ -1,13 +1,14 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { StoreProvider, useStore } from './lib/store';
 import { PageScrollContext } from './lib/pageScrollContext';
-import { PageCover, PageMainMenu, PageAdditions, PageSpecial } from './components/Pages';
+import { NavigationContext, resolveTargetPage } from './lib/navigationContext';
+import { PageCover, PageMainMenu, PageAdditions, PageSpecial, PageHome } from './components/Pages';
 import { Navigation } from './components/Navigation';
 import { SettingsPanel } from './components/SettingsPanel';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronUp, Home } from 'lucide-react';
 
-const PAGES = [
+const MAIN_PAGES = [
   { id: 'cover',     component: PageCover },
   { id: 'main',      component: PageMainMenu },
   { id: 'additions', component: PageAdditions },
@@ -32,9 +33,15 @@ function AppContent() {
     if (el !== null) scrollElRef.current = el;
   }, []);
 
-  const { layout } = state;
+  const { layout, homePage } = state;
   const { doubleBackground, scrollDirection } = state.settings;
   const isVertical = scrollDirection === 'vertical';
+
+  // Build the full page list dynamically: home page prepended when enabled
+  const allPages = useMemo(() => [
+    ...(homePage.enabled ? [{ id: 'home', component: PageHome as React.ComponentType }] : []),
+    ...MAIN_PAGES.map(p => ({ id: p.id, component: p.component as React.ComponentType })),
+  ], [homePage.enabled]);
 
   // Top-corner buttons are intentionally small so they don't obscure content
   const btnSize  = 28;
@@ -46,14 +53,24 @@ function AppContent() {
     setAtTop(true);
   }, [currentPage]);
 
+  // Clamp currentPage when page count shrinks (e.g. home page toggled off).
+  // Set direction to -1 so the animation doesn't play a forward jump when we
+  // land on a lower-indexed page.
+  useEffect(() => {
+    if (currentPage >= allPages.length) {
+      setDirection(-1);
+      setCurrentPage(allPages.length - 1);
+    }
+  }, [allPages.length, currentPage]);
+
   const navigateTo = useCallback(
     (newPage: number) => {
       if (newPage === currentPage) return;
-      if (newPage < 0 || newPage >= PAGES.length) return;
+      if (newPage < 0 || newPage >= allPages.length) return;
       setDirection(newPage > currentPage ? 1 : -1);
       setCurrentPage(newPage);
     },
-    [currentPage],
+    [currentPage, allPages.length],
   );
 
   // Keyboard navigation
@@ -103,113 +120,127 @@ function AppContent() {
     }),
   };
 
-  const CurrentComponent = PAGES[currentPage].component;
+  const CurrentComponent = allPages[currentPage].component;
+
+  // Determine which background image to show:
+  // - If on the home page (index 0 when enabled), use homePage.bgImage
+  // - Otherwise offset by home-page presence to index into layout.bgImages[0..3]
+  const isHomePage = homePage.enabled && currentPage === 0;
+  const mainPageBgIdx = homePage.enabled ? currentPage - 1 : currentPage;
+  const bgImageUrl = isHomePage
+    ? (homePage.bgImage.url || '')
+    : (layout.bgImages[mainPageBgIdx]?.url || '');
+  const bgImageOpacity = isHomePage
+    ? homePage.bgImage.opacity / 100
+    : (layout.bgImages[mainPageBgIdx]?.opacity ?? 25) / 100;
 
   return (
     <PageScrollContext.Provider value={{ setAtBottom, setAtTop, registerScrollEl }}>
-      <div
-        className={`min-h-[100dvh] w-full overflow-hidden relative ${doubleBackground ? 'double-bg' : ''}`}
-        style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-text)' }}
-      >
-        {/* Background fill */}
-        <div className="absolute inset-0 z-0 transition-colors duration-700"
-             style={{ backgroundColor: 'var(--color-primary)' }} />
-
-        {/* Top gradient — soft clearance zone so scrolling text fades
-            under the top-corner buttons rather than clipping into them */}
+      <NavigationContext.Provider value={navigateTo}>
         <div
-          aria-hidden="true"
-          className="absolute top-0 left-0 right-0 pointer-events-none z-40"
-          style={{
-            height: 54,
-            background: 'linear-gradient(to bottom, var(--color-primary) 0%, transparent 100%)',
-          }}
-        />
+          className={`min-h-[100dvh] w-full overflow-hidden relative ${doubleBackground ? 'double-bg' : ''}`}
+          style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-text)' }}
+        >
+          {/* Background fill */}
+          <div className="absolute inset-0 z-0 transition-colors duration-700"
+               style={{ backgroundColor: 'var(--color-primary)' }} />
 
-        {/* Page transitions */}
-        <AnimatePresence initial={false} custom={direction} mode="popLayout">
-          <motion.div
-            key={currentPage}
-            custom={direction}
-            variants={variants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            style={{ position: 'absolute', inset: 0, zIndex: 10 }}
-          >
-            {/* Per-page background image */}
-            {layout.bgImages[currentPage]?.url && (
-              <div
-                aria-hidden="true"
-                style={{
-                  position: 'absolute', inset: 0, zIndex: 0,
-                  backgroundImage: `url(${layout.bgImages[currentPage].url})`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  opacity: layout.bgImages[currentPage].opacity / 100,
-                  pointerEvents: 'none',
-                }}
-              />
-            )}
-            <CurrentComponent />
-          </motion.div>
-        </AnimatePresence>
+          {/* Top gradient — soft clearance zone so scrolling text fades
+              under the top-corner buttons rather than clipping into them */}
+          <div
+            aria-hidden="true"
+            className="absolute top-0 left-0 right-0 pointer-events-none z-40"
+            style={{
+              height: 54,
+              background: 'linear-gradient(to bottom, var(--color-primary) 0%, transparent 100%)',
+            }}
+          />
 
-        {/* Top-right nav buttons: back (prev page) + home (page 0).
-            Appear when not on the first page, sized to match arrowSize setting. */}
-        <AnimatePresence>
-          {currentPage > 0 && (
+          {/* Page transitions */}
+          <AnimatePresence initial={false} custom={direction} mode="popLayout">
             <motion.div
-              key="top-nav"
-              initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.7 }}
-              transition={{ duration: 0.22 }}
-              className="absolute z-50 flex items-center"
-              style={{ top: 8, right: 44, gap: 6 }}
+              key={currentPage}
+              custom={direction}
+              variants={variants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              style={{ position: 'absolute', inset: 0, zIndex: 10 }}
             >
-              {/* Home — go to first page */}
-              <button
-                onClick={() => navigateTo(0)}
-                aria-label="Prima pagina"
-                style={navBtnStyle(true)}
-                onMouseEnter={e => {
-                  (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
-                }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
-                }}
-              >
-                <Home size={iconSize} className="text-accent" strokeWidth={1.5} />
-              </button>
-
-              {/* Back — go to previous page */}
-              <button
-                onClick={() => navigateTo(currentPage - 1)}
-                aria-label="Pagina precedente"
-                style={navBtnStyle(true)}
-                onMouseEnter={e => {
-                  (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
-                }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
-                }}
-              >
-                <ChevronUp size={iconSize} className="text-accent" strokeWidth={1.5} />
-              </button>
+              {/* Per-page background image */}
+              {bgImageUrl && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute', inset: 0, zIndex: 0,
+                    backgroundImage: `url(${bgImageUrl})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    opacity: bgImageOpacity,
+                    pointerEvents: 'none',
+                  }}
+                />
+              )}
+              <CurrentComponent />
             </motion.div>
-          )}
-        </AnimatePresence>
+          </AnimatePresence>
 
-        <Navigation
-          currentPage={currentPage}
-          totalPages={PAGES.length}
-          onNavigate={navigateTo}
-          atBottom={atBottom}
-        />
+          {/* Top-right nav buttons: back (prev page) + home (page 0).
+              Appear when not on the first page, sized to match arrowSize setting. */}
+          <AnimatePresence>
+            {currentPage > 0 && (
+              <motion.div
+                key="top-nav"
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.7 }}
+                transition={{ duration: 0.22 }}
+                className="absolute z-50 flex items-center"
+                style={{ top: 8, right: 44, gap: 6 }}
+              >
+                {/* Home — go to first page */}
+                <button
+                  onClick={() => navigateTo(0)}
+                  aria-label="Prima pagina"
+                  style={navBtnStyle(true)}
+                  onMouseEnter={e => {
+                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+                  }}
+                  onMouseLeave={e => {
+                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+                  }}
+                >
+                  <Home size={iconSize} className="text-accent" strokeWidth={1.5} />
+                </button>
 
-        <SettingsPanel />
-      </div>
+                {/* Back — go to previous page */}
+                <button
+                  onClick={() => navigateTo(currentPage - 1)}
+                  aria-label="Pagina precedente"
+                  style={navBtnStyle(true)}
+                  onMouseEnter={e => {
+                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+                  }}
+                  onMouseLeave={e => {
+                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+                  }}
+                >
+                  <ChevronUp size={iconSize} className="text-accent" strokeWidth={1.5} />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <Navigation
+            currentPage={currentPage}
+            totalPages={allPages.length}
+            onNavigate={navigateTo}
+            atBottom={atBottom}
+          />
+
+          <SettingsPanel />
+        </div>
+      </NavigationContext.Provider>
     </PageScrollContext.Provider>
   );
 }

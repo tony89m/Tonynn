@@ -16,7 +16,7 @@ import {
   Scissors,
   Loader2,
 } from 'lucide-react';
-import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings } from '../lib/store';
+import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings, HomePageSettings, HomePageButton } from '../lib/store';
 import * as Tabs from '@radix-ui/react-tabs';
 
 // ---------------------------------------------------------------------------
@@ -171,6 +171,7 @@ function SettingsContent() {
         style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}
       >
         {[
+          { value: 'ingresso',  label: 'Ingresso' },
           { value: 'generale',  label: 'Generale' },
           { value: 'testi',     label: 'Stile' },
           { value: 'portate',   label: 'Portate' },
@@ -200,6 +201,7 @@ function SettingsContent() {
       `}</style>
 
       <div className="flex-grow overflow-y-auto settings-scroll p-6">
+        <Tabs.Content value="ingresso"><TabIngresso /></Tabs.Content>
         <Tabs.Content value="generale"><TabGenerale /></Tabs.Content>
         <Tabs.Content value="testi"><TabTesti /></Tabs.Content>
         <Tabs.Content value="portate"><TabPortate /></Tabs.Content>
@@ -1135,6 +1137,230 @@ function TabContenuti() {
         />
       </LayoutSection>
 
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tab 0 — Pagina di ingresso
+// ---------------------------------------------------------------------------
+
+const KNOWN_PAGES_FOR_TARGET = [
+  { id: 'cover',     label: 'Cover' },
+  { id: 'main',      label: 'Menù principale' },
+  { id: 'additions', label: 'Aggiunte' },
+  { id: 'special',   label: 'Special' },
+] as const;
+
+function TabIngresso() {
+  const { state, updateHomePage } = useStore();
+  const { homePage } = state;
+
+  const upd = <K extends keyof HomePageSettings>(key: K, val: HomePageSettings[K]) =>
+    updateHomePage(prev => ({ ...prev, [key]: val }));
+
+  // Hidden file input for bg image upload
+  const bgFileRef = useRef<HTMLInputElement>(null);
+  const handleBgFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      updateHomePage(prev => ({ ...prev, bgImage: { ...prev.bgImage, url: reader.result as string } }));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }, [updateHomePage]);
+
+  const updateBtn = <K extends keyof HomePageButton>(id: string, field: K, value: HomePageButton[K]) =>
+    updateHomePage(prev => ({
+      ...prev,
+      buttons: prev.buttons.map(b => b.id === id ? { ...b, [field]: value } : b),
+    }));
+
+  const addButton = () => {
+    const newBtn: HomePageButton = {
+      id:           `btn_${Date.now()}`,
+      label:        'Nuovo pulsante',
+      targetPageId: 'cover',
+      visible:      true,
+    };
+    updateHomePage(prev => ({ ...prev, buttons: [...prev.buttons, newBtn] }));
+  };
+
+  const deleteButton = (id: string) =>
+    updateHomePage(prev => ({ ...prev, buttons: prev.buttons.filter(b => b.id !== id) }));
+
+  const moveButton = (idx: number, delta: -1 | 1) =>
+    updateHomePage(prev => {
+      const arr = [...prev.buttons];
+      const target = idx + delta;
+      if (target < 0 || target >= arr.length) return prev;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      return { ...prev, buttons: arr };
+    });
+
+  const isDataUrl = homePage.bgImage.url.startsWith('data:');
+
+  return (
+    <div className="space-y-4 pb-10">
+      {/* Enable / disable */}
+      <div className="rounded-xl p-4 space-y-3" style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <Toggle
+          checked={homePage.enabled}
+          onChange={v => upd('enabled', v)}
+          label="Attiva pagina di ingresso"
+        />
+        <p className="text-xs text-zinc-500 leading-relaxed">
+          Quando attiva, compare come prima pagina con i pulsanti per guidare i clienti alla sezione desiderata.
+        </p>
+      </div>
+
+      {homePage.enabled && (
+        <>
+          {/* ── Logo ── */}
+          <LayoutSection title="Logo" defaultOpen>
+            <Toggle
+              checked={homePage.showLogo}
+              onChange={v => upd('showLogo', v)}
+              label="Mostra logo"
+            />
+            {homePage.showLogo && (
+              <SliderRow
+                label="Dimensione logo"
+                value={homePage.logoSize}
+                min={48}
+                max={300}
+                step={8}
+                display={`${homePage.logoSize}px`}
+                onChange={v => upd('logoSize', v)}
+              />
+            )}
+          </LayoutSection>
+
+          {/* ── Immagine di sfondo ── */}
+          <LayoutSection title="Immagine di sfondo">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => bgFileRef.current?.click()}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs bg-zinc-800 border border-white/10 text-zinc-300 hover:border-white/30 hover:text-white transition-colors shrink-0"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                Dispositivo
+              </button>
+              <input
+                type={isDataUrl ? 'text' : 'url'}
+                placeholder="oppure incolla un URL…"
+                readOnly={isDataUrl}
+                className="flex-1 min-w-0 px-3 py-2 rounded-lg text-sm bg-zinc-900 border border-white/10 text-white focus:outline-none focus:border-white/30 transition-colors"
+                value={isDataUrl ? '📷 Immagine dal dispositivo' : homePage.bgImage.url}
+                onChange={e => !isDataUrl && updateHomePage(prev => ({ ...prev, bgImage: { ...prev.bgImage, url: e.target.value } }))}
+              />
+              {homePage.bgImage.url && (
+                <button
+                  onClick={() => updateHomePage(prev => ({ ...prev, bgImage: { ...prev.bgImage, url: '' } }))}
+                  className="shrink-0 text-zinc-600 hover:text-red-400 transition-colors"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+            {homePage.bgImage.url && (
+              <SliderRow
+                label="Opacità immagine"
+                value={homePage.bgImage.opacity}
+                min={5}
+                max={80}
+                step={5}
+                display={`${homePage.bgImage.opacity}%`}
+                onChange={v => updateHomePage(prev => ({ ...prev, bgImage: { ...prev.bgImage, opacity: v } }))}
+              />
+            )}
+            <input ref={bgFileRef} type="file" accept="image/*" className="hidden" onChange={handleBgFile} />
+          </LayoutSection>
+
+          {/* ── Pulsanti ── */}
+          <LayoutSection title="Pulsanti di navigazione" defaultOpen>
+            <p className="text-xs text-zinc-500 leading-relaxed">
+              I pulsanti visibili compaiono sulla pagina di ingresso. Ogni pulsante porta a una sezione del menù.
+            </p>
+
+            {homePage.buttons.map((btn, idx) => (
+              <div
+                key={btn.id}
+                className="rounded-xl p-3 space-y-2.5"
+                style={{ background: '#1f1f1f', border: '1px solid rgba(255,255,255,0.06)' }}
+              >
+                {/* Row header */}
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-zinc-500 uppercase tracking-widest">Pulsante {idx + 1}</span>
+                  <div className="flex items-center gap-1">
+                    <button onClick={() => moveButton(idx, -1)} disabled={idx === 0}
+                      className="p-1 text-zinc-500 hover:text-white disabled:opacity-20 rounded">
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => moveButton(idx, 1)} disabled={idx === homePage.buttons.length - 1}
+                      className="p-1 text-zinc-500 hover:text-white disabled:opacity-20 rounded">
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => deleteButton(btn.id)}
+                      className="p-1 text-zinc-500 hover:text-red-400 rounded transition-colors ml-1">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Label */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-zinc-400 shrink-0 w-16">Testo</span>
+                  <input
+                    type="text"
+                    value={btn.label}
+                    onChange={e => updateBtn(btn.id, 'label', e.target.value)}
+                    placeholder="es. Menù"
+                    className="flex-1 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                    style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                  />
+                </div>
+
+                {/* Target section */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-zinc-400 shrink-0 w-16">Sezione</span>
+                  <select
+                    value={KNOWN_PAGES_FOR_TARGET.some(p => p.id === btn.targetPageId) ? btn.targetPageId : '__custom__'}
+                    onChange={e => { if (e.target.value !== '__custom__') updateBtn(btn.id, 'targetPageId', e.target.value); }}
+                    className="flex-1 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                    style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                  >
+                    {KNOWN_PAGES_FOR_TARGET.map(p => (
+                      <option key={p.id} value={p.id}>{p.label}</option>
+                    ))}
+                    {!KNOWN_PAGES_FOR_TARGET.some(p => p.id === btn.targetPageId) && (
+                      <option value="__custom__">{btn.targetPageId} (futura)</option>
+                    )}
+                  </select>
+                </div>
+
+                {/* Visibility */}
+                <Toggle
+                  checked={btn.visible}
+                  onChange={v => updateBtn(btn.id, 'visible', v)}
+                  label="Visibile sulla pagina di ingresso"
+                />
+              </div>
+            ))}
+
+            <button
+              onClick={addButton}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm text-zinc-400 hover:text-white transition-colors"
+              style={{ border: '1px dashed rgba(255,255,255,0.12)' }}
+            >
+              <Plus className="w-4 h-4" />
+              Aggiungi pulsante
+            </button>
+          </LayoutSection>
+        </>
+      )}
     </div>
   );
 }

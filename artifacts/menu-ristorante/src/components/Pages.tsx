@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useContext, useCallback } from 'react';
 import { useStore, FooterImage, LayoutSettings } from '../lib/store';
 import { PageScrollContext } from '../lib/pageScrollContext';
+import { useNavigateTo, resolveTargetPage } from '../lib/navigationContext';
 import { TriangleLogo } from './TriangleLogo';
 import { MenuListItem, MenuSectionHeading } from './MenuElements';
 
@@ -74,6 +75,107 @@ function usePageRootRef() {
   }, [setAtTop, setAtBottom]);
 
   return callbackRef;
+}
+
+// ---------------------------------------------------------------------------
+// Page Home — landing / entry page with navigation buttons
+// ---------------------------------------------------------------------------
+export function PageHome() {
+  const { state } = useStore();
+  const { settings, homePage } = state;
+  const navigateTo = useNavigateTo();
+  const accent = settings.accentColor;
+  const rootRef = usePageRootRef();
+
+  const visibleButtons = homePage.buttons.filter(b => b.visible);
+
+  return (
+    <div
+      ref={rootRef}
+      className="w-full h-full flex flex-col items-center justify-center relative overflow-y-auto"
+      style={{
+        paddingTop:    '3rem',
+        paddingBottom: '3rem',
+        paddingLeft:   '2rem',
+        paddingRight:  '2rem',
+      }}
+    >
+      {/* Logo */}
+      {homePage.showLogo && (
+        <div style={{ marginBottom: '2.5rem' }}>
+          {settings.logo ? (
+            <img
+              src={settings.logo}
+              alt="Logo"
+              style={{ width: homePage.logoSize, height: homePage.logoSize }}
+              className="object-contain"
+            />
+          ) : (
+            <TriangleLogo
+              style={{ width: homePage.logoSize, height: homePage.logoSize }}
+              color={accent}
+            />
+          )}
+        </div>
+      )}
+
+      {/* Restaurant name */}
+      <h1
+        className="font-heading text-accent uppercase text-center"
+        style={{
+          fontSize:      '1.15rem',
+          letterSpacing: '0.35em',
+          marginBottom:  '3.5rem',
+          opacity:       0.85,
+        }}
+      >
+        {settings.title}
+      </h1>
+
+      {/* Navigation buttons */}
+      {visibleButtons.length > 0 && (
+        <div
+          className="flex flex-col items-center w-full"
+          style={{ gap: '1rem', maxWidth: '22rem' }}
+        >
+          {visibleButtons.map(btn => {
+            const targetIdx = resolveTargetPage(btn.targetPageId, true);
+            const available = targetIdx >= 0;
+            return (
+              <button
+                key={btn.id}
+                onClick={() => available && navigateTo(targetIdx)}
+                disabled={!available}
+                className="w-full font-heading uppercase tracking-widest transition-all duration-300"
+                style={{
+                  padding:       '1rem 2.5rem',
+                  border:        `1px solid rgba(var(--color-accent-rgb,212,168,67),${available ? 0.55 : 0.2})`,
+                  color:         available ? accent : 'rgba(255,255,255,0.25)',
+                  background:    'transparent',
+                  letterSpacing: '0.22em',
+                  fontSize:      '0.82rem',
+                  cursor:        available ? 'pointer' : 'default',
+                  opacity:       available ? 1 : 0.45,
+                }}
+                onMouseEnter={e => {
+                  if (available) {
+                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.1)';
+                    (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.28em';
+                  }
+                }}
+                onMouseLeave={e => {
+                  (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
+                  (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.22em';
+                }}
+              >
+                {btn.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------

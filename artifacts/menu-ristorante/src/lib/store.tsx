@@ -49,6 +49,38 @@ export interface MenuData {
   specialFooter: string;
 }
 
+// ---------------------------------------------------------------------------
+// Home / Landing page
+// ---------------------------------------------------------------------------
+
+export interface HomePageButton {
+  id: string;
+  label: string;
+  /** ID of the target section: 'cover' | 'main' | 'additions' | 'special' | future custom IDs */
+  targetPageId: string;
+  visible: boolean;
+}
+
+export interface HomePageSettings {
+  enabled: boolean;
+  showLogo: boolean;
+  logoSize: number;           // px 48–300, default 120
+  bgImage: { url: string; opacity: number };
+  buttons: HomePageButton[];
+}
+
+export const defaultHomePage: HomePageSettings = {
+  enabled: false,
+  showLogo: true,
+  logoSize: 120,
+  bgImage: { url: '', opacity: 25 },
+  buttons: [
+    { id: 'btn_menu',   label: 'Menù',          targetPageId: 'cover',     visible: true },
+    { id: 'btn_wines',  label: 'Carta dei Vini', targetPageId: 'wines',     visible: false },
+    { id: 'btn_drinks', label: 'Bevande',        targetPageId: 'beverages', visible: false },
+  ],
+};
+
 export interface FooterImage {
   id: string;
   imageUrl: string;
@@ -134,6 +166,7 @@ export interface StoreState {
   settings: SettingsData;
   footerImages: FooterImage[];
   layout: LayoutSettings;
+  homePage: HomePageSettings;
 }
 
 // ---------------------------------------------------------------------------
@@ -325,6 +358,42 @@ function safeFooterImages(value: unknown): FooterImage[] {
 }
 
 // ---------------------------------------------------------------------------
+// safeHomePage hydration
+// ---------------------------------------------------------------------------
+
+function safeHomePageButtons(raw: unknown): HomePageButton[] {
+  if (!Array.isArray(raw)) return defaultHomePage.buttons.map(b => ({ ...b }));
+  return raw
+    .filter(b => b !== null && typeof b === 'object' && typeof (b as HomePageButton).id === 'string')
+    .map(b => ({
+      id:           String(b.id),
+      label:        typeof b.label === 'string' ? b.label : '',
+      targetPageId: typeof b.targetPageId === 'string' ? b.targetPageId : 'cover',
+      visible:      typeof b.visible === 'boolean' ? b.visible : true,
+    }));
+}
+
+function safeHomePage(raw: unknown): HomePageSettings {
+  if (raw === null || typeof raw !== 'object') return { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) };
+  const r = raw as Record<string, unknown>;
+  const bgImage = (r.bgImage && typeof r.bgImage === 'object') ? r.bgImage as Record<string, unknown> : {};
+  return {
+    enabled:   typeof r.enabled   === 'boolean' ? r.enabled   : defaultHomePage.enabled,
+    showLogo:  typeof r.showLogo  === 'boolean' ? r.showLogo  : defaultHomePage.showLogo,
+    logoSize:  (typeof r.logoSize === 'number' && Number.isFinite(r.logoSize))
+                 ? Math.min(300, Math.max(48, r.logoSize)) : defaultHomePage.logoSize,
+    bgImage: {
+      url:     typeof bgImage.url     === 'string' ? bgImage.url     : '',
+      opacity: typeof bgImage.opacity === 'number' ? Math.min(100, Math.max(0, bgImage.opacity)) : 25,
+    },
+    buttons: (() => {
+      const hydrated = safeHomePageButtons(r.buttons);
+      return hydrated.length > 0 ? hydrated : defaultHomePage.buttons.map(b => ({ ...b }));
+    })(),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Context
 // ---------------------------------------------------------------------------
 
@@ -334,6 +403,7 @@ interface StoreContextType {
   updateSettings: (updater: (prev: SettingsData) => SettingsData) => void;
   updateFooterImages: (updater: (prev: FooterImage[]) => FooterImage[]) => void;
   updateLayout: (updater: (prev: LayoutSettings) => LayoutSettings) => void;
+  updateHomePage: (updater: (prev: HomePageSettings) => HomePageSettings) => void;
   resetToDefaults: () => void;
 }
 
@@ -374,6 +444,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           },
           settings: { ...defaultSettings, ...ps },
           footerImages: safeFooterImages(parsed.footerImages),
+          homePage: safeHomePage(parsed.homePage),
           layout: (() => {
             // Backward-compat: old data may have flat headingSize/itemNameSize/itemDescSize
             // instead of the new pageText[4] array.
@@ -416,7 +487,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.warn('Failed to load menu from localStorage, using defaults:', e);
     }
-    return { menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout };
+    return { menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout, homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) } };
   });
 
   useEffect(() => {
@@ -467,12 +538,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState(prev => ({ ...prev, layout: updater(prev.layout) }));
   }, []);
 
+  const updateHomePage = useCallback((updater: (prev: HomePageSettings) => HomePageSettings) => {
+    setState(prev => ({ ...prev, homePage: updater(prev.homePage) }));
+  }, []);
+
   const resetToDefaults = useCallback(() => {
-    setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout });
+    setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout, homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) } });
   }, []);
 
   return (
-    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, resetToDefaults }}>
+    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, resetToDefaults }}>
       {children}
     </StoreContext.Provider>
   );
