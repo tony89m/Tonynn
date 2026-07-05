@@ -13,6 +13,8 @@ import {
   AlertTriangle,
   Pipette,
   Upload,
+  Scissors,
+  Loader2,
 } from 'lucide-react';
 import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings } from '../lib/store';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -477,6 +479,8 @@ function TabGenerale() {
   const { state, updateSettings } = useStore();
   const { settings } = state;
   const fileRef = useRef<HTMLInputElement>(null);
+  const [isRemovingBg, setIsRemovingBg] = useState(false);
+  const [bgError, setBgError] = useState('');
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -484,8 +488,31 @@ function TabGenerale() {
     const reader = new FileReader();
     reader.onloadend = () => {
       updateSettings(s => ({ ...s, logo: reader.result as string }));
+      setBgError('');
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleRemoveBg = async () => {
+    if (!settings.logo || isRemovingBg) return;
+    setIsRemovingBg(true);
+    setBgError('');
+    try {
+      // Dynamic import — the library (~40 MB WASM models) is loaded on first use
+      // and cached by the browser. Subsequent calls are instant.
+      const { removeBackground } = await import('@imgly/background-removal');
+      const resultBlob = await removeBackground(settings.logo);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        updateSettings(s => ({ ...s, logo: reader.result as string }));
+        setIsRemovingBg(false);
+      };
+      reader.readAsDataURL(resultBlob);
+    } catch (err) {
+      console.error('Background removal failed:', err);
+      setBgError('Rimozione sfondo fallita. Riprova.');
+      setIsRemovingBg(false);
+    }
   };
 
   return (
@@ -499,34 +526,86 @@ function TabGenerale() {
       </Field>
 
       <Field label="Logo">
-        <div className="flex items-center gap-4">
+        {/* Preview */}
+        <div className="flex items-start gap-4">
           {settings.logo ? (
-            <div className="relative w-16 h-16 rounded-lg flex items-center justify-center p-2" style={{ background: '#1a1a1a' }}>
+            <div
+              className="relative w-20 h-20 rounded-lg flex items-center justify-center p-2 shrink-0"
+              style={{
+                background: 'repeating-conic-gradient(#2a2a2a 0% 25%, #1a1a1a 0% 50%) 0 0 / 12px 12px',
+              }}
+            >
               <img src={settings.logo} alt="Logo" className="max-w-full max-h-full object-contain" />
               <button
-                onClick={() => updateSettings(s => ({ ...s, logo: '' }))}
+                onClick={() => { updateSettings(s => ({ ...s, logo: '' })); setBgError(''); }}
                 className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 rounded-full p-1 transition-colors"
+                title="Rimuovi logo"
               >
                 <X className="w-3 h-3 text-white" />
               </button>
             </div>
           ) : (
             <div
-              className="w-16 h-16 rounded-lg flex items-center justify-center border-dashed"
+              className="w-20 h-20 rounded-lg flex items-center justify-center border-dashed shrink-0"
               style={{ background: '#1a1a1a', border: '1px dashed rgba(255,255,255,0.15)' }}
             >
               <ImageIcon className="w-6 h-6 text-zinc-600" />
             </div>
           )}
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-            style={{ background: '#2a2a2a', color: 'rgba(255,255,255,0.8)' }}
-          >
-            Carica Immagine
-          </button>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+
+          {/* Action buttons */}
+          <div className="flex flex-col gap-2 flex-grow">
+            <button
+              onClick={() => fileRef.current?.click()}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              style={{ background: '#2a2a2a', color: 'rgba(255,255,255,0.8)' }}
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Carica immagine
+            </button>
+
+            {/* Remove background — only when logo is loaded */}
+            {settings.logo && (
+              <button
+                onClick={handleRemoveBg}
+                disabled={isRemovingBg}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all disabled:opacity-60"
+                style={{
+                  background: isRemovingBg ? '#2a2a2a' : 'rgba(212,168,67,0.12)',
+                  border: '1px solid rgba(212,168,67,0.35)',
+                  color: isRemovingBg ? 'rgba(255,255,255,0.5)' : 'var(--color-accent)',
+                }}
+                title="Rimuove automaticamente lo sfondo del logo (IA, solo browser)"
+              >
+                {isRemovingBg ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Elaborazione…
+                  </>
+                ) : (
+                  <>
+                    <Scissors className="w-3.5 h-3.5" />
+                    Rimuovi sfondo
+                  </>
+                )}
+              </button>
+            )}
+
+            {bgError && (
+              <p className="text-xs text-red-400 flex items-center gap-1.5">
+                <AlertTriangle className="w-3 h-3 shrink-0" />
+                {bgError}
+              </p>
+            )}
+
+            {settings.logo && !isRemovingBg && (
+              <p className="text-xs text-zinc-600 leading-snug">
+                La prima elaborazione scarica i modelli IA (~40 MB) e può richiedere qualche secondo.
+              </p>
+            )}
+          </div>
         </div>
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
       </Field>
 
       <Field label="Direzione Scorrimento Pagine">
