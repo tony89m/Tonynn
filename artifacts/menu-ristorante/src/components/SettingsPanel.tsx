@@ -14,7 +14,7 @@ import {
   Pipette,
   Upload,
 } from 'lucide-react';
-import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings, MenuLabels } from '../lib/store';
+import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings } from '../lib/store';
 import * as Tabs from '@radix-ui/react-tabs';
 
 // ---------------------------------------------------------------------------
@@ -1311,6 +1311,109 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
   );
 }
 
+// ---------------------------------------------------------------------------
+// Per-page text size editor (used inside TabLayout)
+// ---------------------------------------------------------------------------
+const PAGE_NAMES = ['Cover', 'Menù principale', 'Aggiunte', 'Special'] as const;
+
+function PageTextEditor() {
+  const { state, updateLayout } = useStore();
+  const [selectedPage, setSelectedPage] = useState(0);
+  const L = state.layout;
+  const pt = L.pageText[selectedPage] ?? L.pageText[0];
+
+  const updPt = (field: keyof PageTextSettings, val: number) =>
+    updateLayout(prev => ({
+      ...prev,
+      pageText: prev.pageText.map((p, i) => i === selectedPage ? { ...p, [field]: val } : p),
+    }));
+
+  return (
+    <div className="space-y-5">
+      {/* Page selector pills */}
+      <div className="flex flex-wrap gap-2">
+        {PAGE_NAMES.map((name, idx) => (
+          <button
+            key={idx}
+            onClick={() => setSelectedPage(idx)}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+            style={
+              selectedPage === idx
+                ? { background: 'var(--color-accent)', color: '#000' }
+                : { background: '#1a1a1a', color: 'rgba(255,255,255,0.55)', border: '1px solid rgba(255,255,255,0.1)' }
+            }
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+
+      <p className="text-xs text-zinc-500 leading-snug">
+        Le dimensioni sotto si applicano solo alla pagina selezionata.
+      </p>
+
+      {/* Size sliders for selected page */}
+      <SliderRow
+        label="Intestazioni sezioni"
+        value={pt.headingSize}
+        min={0.8}
+        max={2.4}
+        step={0.05}
+        display={`${pt.headingSize.toFixed(2)}em`}
+        onChange={v => updPt('headingSize', v)}
+      />
+      <SliderRow
+        label="Nome piatto"
+        value={pt.itemNameSize}
+        min={0.7}
+        max={1.8}
+        step={0.05}
+        display={`${pt.itemNameSize.toFixed(2)}em`}
+        onChange={v => updPt('itemNameSize', v)}
+      />
+      <SliderRow
+        label="Descrizione piatto"
+        value={pt.itemDescSize}
+        min={0.6}
+        max={1.2}
+        step={0.05}
+        display={`${pt.itemDescSize.toFixed(2)}em`}
+        onChange={v => updPt('itemDescSize', v)}
+      />
+
+      {/* Quick-copy from another page */}
+      <div className="pt-1">
+        <p className="text-xs text-zinc-500 mb-2">Copia dimensioni da un'altra pagina:</p>
+        <div className="flex flex-wrap gap-2">
+          {PAGE_NAMES.map((name, idx) => {
+            if (idx === selectedPage) return null;
+            return (
+              <button
+                key={idx}
+                onClick={() => {
+                  const src = L.pageText[idx];
+                  updateLayout(prev => ({
+                    ...prev,
+                    pageText: prev.pageText.map((p, i) =>
+                      i === selectedPage ? { ...src } : p
+                    ),
+                  }));
+                }}
+                className="px-2.5 py-1 rounded-md text-xs transition-colors"
+                style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
+                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.8)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.45)'; }}
+              >
+                ← da {name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TabLayout() {
   const { state, updateLayout } = useStore();
   const L = state.layout;
@@ -1483,47 +1586,21 @@ function TabLayout() {
         </div>
       </LayoutSection>
 
-      {/* ── Intestazioni sezioni ── */}
-      <LayoutSection title="Intestazioni sezioni">
+      {/* ── Dimensioni testo per pagina ── */}
+      <LayoutSection title="Dimensioni testo per pagina" defaultOpen>
+        <PageTextEditor />
+      </LayoutSection>
+
+      {/* ── Voci di menù — impostazioni globali ── */}
+      <LayoutSection title="Voci di menù — impostazioni globali">
         <SliderRow
-          label="Dimensione testo"
-          value={L.headingSize}
-          min={0.8}
-          max={2.4}
-          step={0.05}
-          display={`${L.headingSize.toFixed(2)}em`}
-          onChange={v => upd('headingSize', v)}
-        />
-        <SliderRow
-          label="Spaziatura lettere"
+          label="Spaziatura lettere intestazioni"
           value={L.headingLetterSpacing}
           min={0.05}
           max={0.5}
           step={0.025}
           display={`${L.headingLetterSpacing.toFixed(3)}em`}
           onChange={v => upd('headingLetterSpacing', v)}
-        />
-      </LayoutSection>
-
-      {/* ── Voci di menù ── */}
-      <LayoutSection title="Voci di menù">
-        <SliderRow
-          label="Grandezza nome piatto"
-          value={L.itemNameSize}
-          min={0.7}
-          max={1.6}
-          step={0.05}
-          display={`${L.itemNameSize.toFixed(2)}em`}
-          onChange={v => upd('itemNameSize', v)}
-        />
-        <SliderRow
-          label="Grandezza descrizione"
-          value={L.itemDescSize}
-          min={0.6}
-          max={1.1}
-          step={0.05}
-          display={`${L.itemDescSize.toFixed(2)}em`}
-          onChange={v => upd('itemDescSize', v)}
         />
         <SliderRow
           label="Spaziatura tra i piatti"

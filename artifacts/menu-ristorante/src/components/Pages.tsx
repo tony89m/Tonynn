@@ -130,6 +130,7 @@ export function PageCover() {
   const reservedTop = hasLogo ? layout.logoSize + 28 : 0;
   const cardBorder  = coverCardBorderValue(layout, accent);
   const rootRef     = usePageRootRef();
+  const pt0         = layout.pageText[0];
 
   return (
     <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative">
@@ -161,6 +162,7 @@ export function PageCover() {
         <div
           className="w-full backdrop-blur-sm"
           style={{
+            maxWidth:     `${layout.coverCardMaxWidth}rem`,
             padding:      `${layout.coverCardPaddingV}rem ${layout.coverCardPaddingH}rem`,
             background:   `rgba(0,0,0,${layout.coverCardBgOpacity / 100})`,
             border:       cardBorder,
@@ -170,7 +172,7 @@ export function PageCover() {
           <h2
             className="font-heading text-accent uppercase text-center"
             style={{
-              fontSize:      `${layout.headingSize * 0.8}em`,
+              fontSize:      `${pt0.headingSize * 0.8}em`,
               letterSpacing: `${layout.headingLetterSpacing}em`,
               marginBottom:  `${layout.coverCardPaddingV * 0.6}rem`,
             }}
@@ -183,7 +185,7 @@ export function PageCover() {
               <li key={idx} className="flex items-start gap-3" style={{ marginBottom: '0.6em' }}>
                 <span className="text-accent font-bold shrink-0 text-lg leading-snug">·</span>
                 <span className="font-body leading-snug"
-                      style={{ fontSize: `${layout.itemNameSize * 0.88 * layout.rulesTextSize}em`, opacity: 'var(--text-opacity)' }}>
+                      style={{ fontSize: `${pt0.itemNameSize * 0.88 * layout.rulesTextSize}em`, opacity: 'var(--text-opacity)' }}>
                   {rule}
                 </span>
               </li>
@@ -195,7 +197,7 @@ export function PageCover() {
                         marginBottom: `${layout.coverCardPaddingV * 0.5}rem` }} />
 
           <p className="font-body leading-relaxed text-center whitespace-pre-line"
-             style={{ opacity: 'var(--text-opacity)', fontSize: `${layout.itemDescSize * 0.9 * layout.rulesTextSize}em` }}>
+             style={{ opacity: 'var(--text-opacity)', fontSize: `${pt0.itemDescSize * 0.9 * layout.rulesTextSize}em` }}>
             {menu.rulesExplanation}
           </p>
         </div>
@@ -215,6 +217,7 @@ export function PageMainMenu() {
   const { menu, settings, footerImages, layout } = state;
   const accent  = settings.accentColor;
   const rootRef = usePageRootRef();
+  const pt1     = layout.pageText[1];
 
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
@@ -231,20 +234,20 @@ export function PageMainMenu() {
         {/* Left column */}
         <div className="flex flex-col gap-10">
           <div>
-            <MenuSectionHeading title={menu.labels.sectionAntipasti} />
-            {menu.antipasti.map(item => <MenuListItem key={item.id} item={item} />)}
+            <MenuSectionHeading title={menu.labels.sectionAntipasti} pageIndex={1} />
+            {menu.antipasti.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
           </div>
           <div>
-            <MenuSectionHeading title={menu.labels.sectionPrimi} />
-            {menu.primi.map(item => <MenuListItem key={item.id} item={item} />)}
+            <MenuSectionHeading title={menu.labels.sectionPrimi} pageIndex={1} />
+            {menu.primi.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
           </div>
         </div>
 
         {/* Right column */}
         <div className="flex flex-col gap-10">
           <div>
-            <MenuSectionHeading title={menu.labels.sectionSecondi} />
-            {menu.secondi.map(item => <MenuListItem key={item.id} item={item} />)}
+            <MenuSectionHeading title={menu.labels.sectionSecondi} pageIndex={1} />
+            {menu.secondi.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
           </div>
 
           {/* Pricing recap */}
@@ -259,13 +262,13 @@ export function PageMainMenu() {
           >
             <h3 className="font-heading text-accent uppercase text-center"
                 style={{
-                  fontSize:      `${layout.headingSize * 0.65}em`,
+                  fontSize:      `${pt1.headingSize * 0.65}em`,
                   letterSpacing: `${layout.headingLetterSpacing}em`,
                   marginBottom:  `${layout.itemGapPx * 0.25}px`,
                 }}>
               {menu.labels.coverHeading}
             </h3>
-            <ul className="font-body" style={{ opacity: 'var(--text-opacity)', fontSize: `${layout.itemDescSize}em` }}>
+            <ul className="font-body" style={{ opacity: 'var(--text-opacity)', fontSize: `${pt1.itemDescSize}em` }}>
               {menu.rules.slice(0, 4).map((rule, idx) => (
                 <li key={idx} className="flex items-start gap-2" style={{ marginBottom: '0.5em' }}>
                   <span className="text-accent font-bold shrink-0">·</span>
@@ -291,6 +294,7 @@ export function PageAdditions() {
   const { menu, settings, footerImages, layout } = state;
   const accent  = settings.accentColor;
   const rootRef = usePageRootRef();
+  const pt2     = layout.pageText[2];
 
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
@@ -306,7 +310,7 @@ export function PageAdditions() {
       <div className="text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
         <h1 className="font-heading text-accent uppercase inline-block"
             style={{
-              fontSize:      `${layout.headingSize * 1.1}em`,
+              fontSize:      `${pt2.headingSize * 1.1}em`,
               letterSpacing: `${layout.headingLetterSpacing}em`,
               borderBottom:  `1px solid ${hexToRgba(accent, layout.accentLineOpacity / 100)}`,
               paddingBottom: '0.35em',
@@ -321,19 +325,19 @@ export function PageAdditions() {
         {/* Left column */}
         <div className="flex flex-col gap-10">
           <div>
-            <MenuSectionHeading title={menu.labels.sectionContorni} />
-            {menu.contorni.map(item => <MenuListItem key={item.id} item={item} />)}
+            <MenuSectionHeading title={menu.labels.sectionContorni} pageIndex={2} />
+            {menu.contorni.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
           </div>
           <div>
-            <MenuSectionHeading title={menu.labels.sectionMenuBaby} />
-            {menu.menuBaby.map(item => <MenuListItem key={item.id} item={item} />)}
+            <MenuSectionHeading title={menu.labels.sectionMenuBaby} pageIndex={2} />
+            {menu.menuBaby.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
           </div>
         </div>
 
         {/* Right column */}
         <div className="flex flex-col">
-          <MenuSectionHeading title={menu.labels.sectionDessert} />
-          {menu.dessert.map(item => <MenuListItem key={item.id} item={item} />)}
+          <MenuSectionHeading title={menu.labels.sectionDessert} pageIndex={2} />
+          {menu.dessert.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
         </div>
       </div>
 
@@ -351,6 +355,7 @@ export function PageSpecial() {
   const { menu, settings, footerImages, layout } = state;
   const accent  = settings.accentColor;
   const rootRef = usePageRootRef();
+  const pt3     = layout.pageText[3];
 
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
@@ -372,7 +377,7 @@ export function PageSpecial() {
         <h1
           className="font-heading text-accent uppercase"
           style={{
-            fontSize:      `${layout.headingSize * 1.6}em`,
+            fontSize:      `${pt3.headingSize * 1.6}em`,
             letterSpacing: '0.2em',
           }}
         >
@@ -381,7 +386,7 @@ export function PageSpecial() {
         <h2
           className="font-heading text-accent uppercase"
           style={{
-            fontSize:      `${layout.headingSize * 1.1}em`,
+            fontSize:      `${pt3.headingSize * 1.1}em`,
             letterSpacing: '0.35em',
             opacity: 0.75,
           }}
@@ -399,7 +404,7 @@ export function PageSpecial() {
 
       {/* Items */}
       <div className="w-full max-w-3xl flex flex-col">
-        {menu.special.map(item => <MenuListItem key={item.id} item={item} />)}
+        {menu.special.map(item => <MenuListItem key={item.id} item={item} pageIndex={3} />)}
       </div>
 
       {/* Footer note */}
@@ -412,7 +417,7 @@ export function PageSpecial() {
         }}
       >
         <p className="font-body leading-loose tracking-wider"
-           style={{ opacity: 'var(--text-opacity)', fontSize: `${layout.itemDescSize * 0.9}em` }}>
+           style={{ opacity: 'var(--text-opacity)', fontSize: `${pt3.itemDescSize * 0.9}em` }}>
           {menu.specialFooter}
         </p>
       </div>

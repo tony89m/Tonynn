@@ -73,13 +73,22 @@ export interface SettingsData {
 }
 
 // ---------------------------------------------------------------------------
+// Per-page text sizing
+// ---------------------------------------------------------------------------
+export interface PageTextSettings {
+  headingSize: number;   // em 0.8–2.4  — section headings
+  itemNameSize: number;  // em 0.7–1.8  — dish names
+  itemDescSize: number;  // em 0.6–1.2  — dish descriptions
+}
+
+// ---------------------------------------------------------------------------
 // Layout settings — controls every visual dimension of the menu pages
 // ---------------------------------------------------------------------------
 export interface LayoutSettings {
   // ── Cover page ──
   logoPosition: 'top-left' | 'top-center' | 'top-right' | 'hidden';
-  logoSize: number;             // px 32–120
-  coverTitleSize: number;       // rem 1.5–5
+  logoSize: number;             // px 32–400
+  coverTitleSize: number;       // rem 1.5–6
   coverCardMaxWidth: number;    // rem 16–52
   coverCardPaddingH: number;    // rem 1–5
   coverCardPaddingV: number;    // rem 1–4
@@ -90,12 +99,10 @@ export interface LayoutSettings {
   // ── All pages ──
   pagePaddingH: number;         // rem 1–8
   pagePaddingV: number;         // rem 1–6
-  // ── Section headings ──
-  headingSize: number;          // em 0.8–2.2
+  // ── Per-page text sizes (4 entries: Cover, Menù principale, Aggiunte, Special) ──
+  pageText: PageTextSettings[];
+  // ── Global typography (apply to all pages) ──
   headingLetterSpacing: number; // em 0.05–0.5
-  // ── Menu items ──
-  itemNameSize: number;         // em 0.8–1.6
-  itemDescSize: number;         // em 0.6–1.1
   itemGapPx: number;            // px 8–48
   showPrices: boolean;
   // ── Frames (all pages) ──
@@ -209,6 +216,12 @@ const defaultSettings: SettingsData = {
   fontSizeMultiplier: 1,
 };
 
+const defaultPageText: PageTextSettings = {
+  headingSize:  1.5,
+  itemNameSize: 1.15,
+  itemDescSize: 0.8,
+};
+
 export const defaultLayout: LayoutSettings = {
   // Cover
   logoPosition: 'top-left',
@@ -224,12 +237,15 @@ export const defaultLayout: LayoutSettings = {
   // Pages
   pagePaddingH: 3,
   pagePaddingV: 3,
-  // Headings
-  headingSize: 1.5,
+  // Per-page text sizes (Cover, Menù principale, Aggiunte, Special)
+  pageText: [
+    { ...defaultPageText },
+    { ...defaultPageText },
+    { ...defaultPageText },
+    { ...defaultPageText },
+  ],
+  // Global typography
   headingLetterSpacing: 0.2,
-  // Items
-  itemNameSize: 1.15,
-  itemDescSize: 0.8,
   itemGapPx: 24,
   showPrices: true,
   // Frames
@@ -331,16 +347,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           },
           settings: { ...defaultSettings, ...ps },
           footerImages: safeFooterImages(parsed.footerImages),
-          layout: {
-            ...defaultLayout,
-            ...pl,
-            bgImages: Array.isArray(pl.bgImages) && pl.bgImages.length >= 4
-              ? pl.bgImages.slice(0, 4).map((bg: { url?: string; opacity?: number }) => ({
-                  url:     typeof bg?.url     === 'string' ? bg.url     : '',
-                  opacity: typeof bg?.opacity === 'number' ? bg.opacity : 25,
-                }))
-              : defaultLayout.bgImages,
-          },
+          layout: (() => {
+            // Backward-compat: old data may have flat headingSize/itemNameSize/itemDescSize
+            // instead of the new pageText[4] array.
+            const legacyPt: PageTextSettings = {
+              headingSize:  typeof pl.headingSize  === 'number' ? pl.headingSize  : defaultPageText.headingSize,
+              itemNameSize: typeof pl.itemNameSize === 'number' ? pl.itemNameSize : defaultPageText.itemNameSize,
+              itemDescSize: typeof pl.itemDescSize === 'number' ? pl.itemDescSize : defaultPageText.itemDescSize,
+            };
+            const safePageText = (raw: unknown): PageTextSettings[] => {
+              // Normalise a single entry from persisted data, falling back to legacyPt
+              const normEntry = (pt: unknown): PageTextSettings => {
+                const p = (pt ?? {}) as Partial<PageTextSettings>;
+                return {
+                  headingSize:  typeof p.headingSize  === 'number' ? p.headingSize  : legacyPt.headingSize,
+                  itemNameSize: typeof p.itemNameSize === 'number' ? p.itemNameSize : legacyPt.itemNameSize,
+                  itemDescSize: typeof p.itemDescSize === 'number' ? p.itemDescSize : legacyPt.itemDescSize,
+                };
+              };
+              // Accept any array — preserve present entries, fill missing ones
+              if (Array.isArray(raw)) {
+                return [0, 1, 2, 3].map(i => normEntry(raw[i]));
+              }
+              // No pageText in saved data at all (legacy flat fields only)
+              return [legacyPt, { ...legacyPt }, { ...legacyPt }, { ...legacyPt }];
+            };
+            return {
+              ...defaultLayout,
+              ...pl,
+              pageText: safePageText(pl.pageText),
+              bgImages: Array.isArray(pl.bgImages) && pl.bgImages.length >= 4
+                ? pl.bgImages.slice(0, 4).map((bg: { url?: string; opacity?: number }) => ({
+                    url:     typeof bg?.url     === 'string' ? bg.url     : '',
+                    opacity: typeof bg?.opacity === 'number' ? bg.opacity : 25,
+                  }))
+                : defaultLayout.bgImages,
+            };
+          })(),
         };
       }
     } catch (e) {

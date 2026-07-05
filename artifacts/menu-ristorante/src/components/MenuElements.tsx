@@ -1,9 +1,16 @@
 import React from 'react';
 import { MenuItem, useStore } from '../lib/store';
 
-export function MenuSectionHeading({ title }: { title: string }) {
+export function MenuSectionHeading({
+  title,
+  pageIndex = 0,
+}: {
+  title: string;
+  pageIndex?: number;
+}) {
   const { state } = useStore();
-  const { headingSize, headingLetterSpacing } = state.layout;
+  const { headingLetterSpacing, pageText } = state.layout;
+  const pt = pageText[pageIndex] ?? pageText[0];
 
   return (
     <div className="flex items-center justify-center mb-8">
@@ -11,7 +18,7 @@ export function MenuSectionHeading({ title }: { title: string }) {
       <h2
         className="font-heading text-accent uppercase font-semibold px-6 text-center"
         style={{
-          fontSize: `${headingSize}em`,
+          fontSize: `${pt.headingSize}em`,
           letterSpacing: `${headingLetterSpacing}em`,
         }}
       >
@@ -22,9 +29,19 @@ export function MenuSectionHeading({ title }: { title: string }) {
   );
 }
 
-export function MenuListItem({ item, className = '' }: { item: MenuItem; className?: string }) {
+export function MenuListItem({
+  item,
+  className = '',
+  pageIndex = 0,
+}: {
+  item: MenuItem;
+  className?: string;
+  pageIndex?: number;
+}) {
   const { state } = useStore();
-  const { itemNameSize, itemDescSize, itemGapPx, showPrices } = state.layout;
+  const { itemGapPx, showPrices, pageText } = state.layout;
+  const pt = pageText[pageIndex] ?? pageText[0];
+  const { itemNameSize, itemDescSize } = pt;
 
   if (!item.visible) return null;
 
