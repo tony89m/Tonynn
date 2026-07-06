@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useContext, useCallback } from 'react';
 import { useStore, FooterImage, LayoutSettings } from '../lib/store';
 import { ALLERGENS } from '../lib/allergens';
+import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 import { PageScrollContext } from '../lib/pageScrollContext';
 import { useNavigateTo, useOpenSpecial, resolveTargetPage } from '../lib/navigationContext';
 import { TriangleLogo } from './TriangleLogo';
@@ -523,7 +524,10 @@ function AllergenGrid({ accent, topGap }: { accent: string; topGap?: string }) {
         className="grid gap-2 w-full"
         style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 18rem), 1fr))' }}
       >
-        {ALLERGENS.map(a => (
+        {ALLERGENS.map(a => {
+          const entry = ALLERGEN_ICON_MAP[a.id];
+          const Icon  = entry?.Icon;
+          return (
           <div
             key={a.id}
             className="flex items-start gap-3"
@@ -537,20 +541,21 @@ function AllergenGrid({ accent, topGap }: { accent: string; topGap?: string }) {
           >
             <div
               style={{
-                width:          34,
-                height:         34,
+                width:          36,
+                height:         36,
                 flexShrink:     0,
                 borderRadius:   '50%',
-                border:         `1.5px solid ${hexToRgba(accent, 0.5)}`,
-                background:     hexToRgba(accent, 0.08),
+                background:     entry?.bgColor ?? hexToRgba(accent, 0.5),
                 display:        'flex',
                 alignItems:     'center',
                 justifyContent: 'center',
               }}
             >
-              <span style={{ fontFamily: 'monospace', fontSize: '0.58rem', fontWeight: 800, color: accent, letterSpacing: '0.04em' }}>
-                {a.code}
-              </span>
+              {Icon ? <Icon size={20} /> : (
+                <span style={{ fontFamily: 'monospace', fontSize: '0.55rem', fontWeight: 800, color: 'white', letterSpacing: '0.04em' }}>
+                  {a.code}
+                </span>
+              )}
             </div>
             <div style={{ minWidth: 0 }}>
               <h3
@@ -564,7 +569,8 @@ function AllergenGrid({ accent, topGap }: { accent: string; topGap?: string }) {
               </p>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* ── Disclaimer ── */}
