@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { autoDetectAllergens } from './allergens';
 
 export interface MenuItemBox {
@@ -465,11 +465,108 @@ interface StoreContextType {
   updateLayout: (updater: (prev: LayoutSettings) => LayoutSettings) => void;
   updateHomePage: (updater: (prev: HomePageSettings) => HomePageSettings) => void;
   resetToDefaults: () => void;
+  /** Call with the admin password on login; null on logout. Enables server sync. */
+  setAdminPassword: (pw: string | null) => void;
 }
 
 const StoreContext = createContext<StoreContextType | null>(null);
 
 const STORAGE_KEY = 'floga_menu_v2';
+
+// ---------------------------------------------------------------------------
+// Raw-state parser — shared by localStorage init and server-fetch hydration
+// ---------------------------------------------------------------------------
+
+function parseRawState(parsed: Record<string, unknown>): StoreState {
+  const pm = (parsed.menu ?? {}) as Record<string, unknown>;
+  const ps = (parsed.settings ?? {}) as Record<string, unknown>;
+  const pl = (parsed.layout ?? {}) as Record<string, unknown>;
+  const result: StoreState = {
+    menu: {
+      ...defaultMenu,
+      ...pm,
+      labels: (typeof pm.labels === 'object' && pm.labels !== null)
+        ? { ...defaultLabels, ...(pm.labels as object) }
+        : defaultLabels,
+      rules: Array.isArray(pm.rules) && pm.rules.length > 0 ? pm.rules as string[] : defaultMenu.rules,
+      rulesExplanation: typeof pm.rulesExplanation === 'string' ? pm.rulesExplanation : defaultMenu.rulesExplanation,
+      specialFooter:    typeof pm.specialFooter    === 'string' ? pm.specialFooter    : defaultMenu.specialFooter,
+      antipasti: safeMenuSection(pm.antipasti, defaultMenu.antipasti),
+      primi:     safeMenuSection(pm.primi,     defaultMenu.primi),
+      secondi:   safeMenuSection(pm.secondi,   defaultMenu.secondi),
+      contorni:  safeMenuSection(pm.contorni,  defaultMenu.contorni),
+      dessert:   safeMenuSection(pm.dessert,   defaultMenu.dessert),
+      menuBaby:  safeMenuSection(pm.menuBaby,  defaultMenu.menuBaby),
+      special:   safeMenuSection(pm.special,   defaultMenu.special),
+    },
+    settings: { ...defaultSettings, ...ps },
+    footerImages: safeFooterImages(parsed.footerImages),
+    homePage: (() => {
+      const hp = safeHomePage(parsed.homePage);
+      if (!parsed._schemaVer) hp.enabled = true;
+      if (((parsed._schemaVer as number) ?? 0) < 2) {
+        const hasSpecial = hp.buttons.some(b => b.targetPageId === 'special');
+        if (!hasSpecial) {
+          const menuIdx = hp.buttons.findIndex(b => b.targetPageId === 'cover');
+          const newBtn: HomePageButton = { id: 'btn_special', mode: 'text', label: 'Special', imageUrl: '', imageHeight: 48, targetPageId: 'special', visible: true };
+          if (menuIdx >= 0) hp.buttons.splice(menuIdx + 1, 0, newBtn);
+          else hp.buttons.push(newBtn);
+        }
+      }
+      return hp;
+    })(),
+    layout: (() => {
+      const legacyPt: PageTextSettings = {
+        headingSize:  typeof pl.headingSize  === 'number' ? pl.headingSize  : defaultPageText.headingSize,
+        itemNameSize: typeof pl.itemNameSize === 'number' ? pl.itemNameSize : defaultPageText.itemNameSize,
+        itemDescSize: typeof pl.itemDescSize === 'number' ? pl.itemDescSize : defaultPageText.itemDescSize,
+      };
+      const safePageText = (raw: unknown): PageTextSettings[] => {
+        const normEntry = (pt: unknown): PageTextSettings => {
+          const p = (pt ?? {}) as Partial<PageTextSettings>;
+          return {
+            headingSize:  typeof p.headingSize  === 'number' ? p.headingSize  : legacyPt.headingSize,
+            itemNameSize: typeof p.itemNameSize === 'number' ? p.itemNameSize : legacyPt.itemNameSize,
+            itemDescSize: typeof p.itemDescSize === 'number' ? p.itemDescSize : legacyPt.itemDescSize,
+          };
+        };
+        if (Array.isArray(raw)) return [0, 1, 2, 3].map(i => normEntry(raw[i]));
+        return [legacyPt, { ...legacyPt }, { ...legacyPt }, { ...legacyPt }];
+      };
+      return {
+        ...defaultLayout,
+        ...pl,
+        pageText: safePageText(pl.pageText),
+        bgImages: Array.isArray(pl.bgImages) && pl.bgImages.length >= 4
+          ? pl.bgImages.slice(0, 4).map((bg: { url?: string; opacity?: number }) => ({
+              url:     typeof bg?.url     === 'string' ? bg.url     : '',
+              opacity: typeof bg?.opacity === 'number' ? bg.opacity : 25,
+            }))
+          : defaultLayout.bgImages,
+      };
+    })(),
+  };
+  // v2→v3: auto-detect allergens for items that have none set yet
+  if (((parsed._schemaVer as number) ?? 0) < 3) {
+    const secs = ['antipasti', 'primi', 'secondi', 'contorni', 'dessert', 'menuBaby', 'special'] as const;
+    for (const sec of secs) {
+      (result.menu[sec] as MenuItem[]).forEach(item => {
+        if (!item.allergens) {
+          item.allergens = autoDetectAllergens(item.name + ' ' + item.description);
+        }
+      });
+    }
+  }
+  return result;
+}
+
+const defaultStoreState = (): StoreState => ({
+  menu: defaultMenu,
+  settings: defaultSettings,
+  footerImages: [],
+  layout: defaultLayout,
+  homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) },
+});
 
 // ---------------------------------------------------------------------------
 // Provider
@@ -479,99 +576,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<StoreState>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const pm = parsed.menu ?? {};
-        const ps = parsed.settings ?? {};
-        const pl = parsed.layout ?? {};
-        const result: StoreState = {
-          menu: {
-            ...defaultMenu,
-            ...pm,
-            labels: (typeof pm.labels === 'object' && pm.labels !== null)
-              ? { ...defaultLabels, ...pm.labels }
-              : defaultLabels,
-            rules: Array.isArray(pm.rules) && pm.rules.length > 0 ? pm.rules : defaultMenu.rules,
-            rulesExplanation: typeof pm.rulesExplanation === 'string' ? pm.rulesExplanation : defaultMenu.rulesExplanation,
-            specialFooter: typeof pm.specialFooter === 'string' ? pm.specialFooter : defaultMenu.specialFooter,
-            antipasti: safeMenuSection(pm.antipasti, defaultMenu.antipasti),
-            primi: safeMenuSection(pm.primi, defaultMenu.primi),
-            secondi: safeMenuSection(pm.secondi, defaultMenu.secondi),
-            contorni: safeMenuSection(pm.contorni, defaultMenu.contorni),
-            dessert: safeMenuSection(pm.dessert, defaultMenu.dessert),
-            menuBaby: safeMenuSection(pm.menuBaby, defaultMenu.menuBaby),
-            special: safeMenuSection(pm.special, defaultMenu.special),
-          },
-          settings: { ...defaultSettings, ...ps },
-          footerImages: safeFooterImages(parsed.footerImages),
-          homePage: (() => {
-            const hp = safeHomePage(parsed.homePage);
-            // v0→v1: first load with home-page feature — force enabled
-            if (!parsed._schemaVer) hp.enabled = true;
-            // v1→v2: inject default Special button if absent
-            if ((parsed._schemaVer ?? 0) < 2) {
-              const hasSpecial = hp.buttons.some(b => b.targetPageId === 'special');
-              if (!hasSpecial) {
-                const menuIdx = hp.buttons.findIndex(b => b.targetPageId === 'cover');
-                const newBtn: HomePageButton = { id: 'btn_special', mode: 'text', label: 'Special', imageUrl: '', imageHeight: 48, targetPageId: 'special', visible: true };
-                if (menuIdx >= 0) hp.buttons.splice(menuIdx + 1, 0, newBtn);
-                else hp.buttons.push(newBtn);
-              }
-            }
-            return hp;
-          })(),
-          layout: (() => {
-            const legacyPt: PageTextSettings = {
-              headingSize:  typeof pl.headingSize  === 'number' ? pl.headingSize  : defaultPageText.headingSize,
-              itemNameSize: typeof pl.itemNameSize === 'number' ? pl.itemNameSize : defaultPageText.itemNameSize,
-              itemDescSize: typeof pl.itemDescSize === 'number' ? pl.itemDescSize : defaultPageText.itemDescSize,
-            };
-            const safePageText = (raw: unknown): PageTextSettings[] => {
-              const normEntry = (pt: unknown): PageTextSettings => {
-                const p = (pt ?? {}) as Partial<PageTextSettings>;
-                return {
-                  headingSize:  typeof p.headingSize  === 'number' ? p.headingSize  : legacyPt.headingSize,
-                  itemNameSize: typeof p.itemNameSize === 'number' ? p.itemNameSize : legacyPt.itemNameSize,
-                  itemDescSize: typeof p.itemDescSize === 'number' ? p.itemDescSize : legacyPt.itemDescSize,
-                };
-              };
-              if (Array.isArray(raw)) {
-                return [0, 1, 2, 3].map(i => normEntry(raw[i]));
-              }
-              return [legacyPt, { ...legacyPt }, { ...legacyPt }, { ...legacyPt }];
-            };
-            return {
-              ...defaultLayout,
-              ...pl,
-              pageText: safePageText(pl.pageText),
-              bgImages: Array.isArray(pl.bgImages) && pl.bgImages.length >= 4
-                ? pl.bgImages.slice(0, 4).map((bg: { url?: string; opacity?: number }) => ({
-                    url:     typeof bg?.url     === 'string' ? bg.url     : '',
-                    opacity: typeof bg?.opacity === 'number' ? bg.opacity : 25,
-                  }))
-                : defaultLayout.bgImages,
-            };
-          })(),
-        };
-
-        // v2→v3: auto-detect allergens for items that have none set yet
-        if ((parsed._schemaVer ?? 0) < 3) {
-          const secs = ['antipasti', 'primi', 'secondi', 'contorni', 'dessert', 'menuBaby', 'special'] as const;
-          for (const sec of secs) {
-            (result.menu[sec] as MenuItem[]).forEach(item => {
-              if (!item.allergens) {
-                item.allergens = autoDetectAllergens(item.name + ' ' + item.description);
-              }
-            });
-          }
-        }
-
-        return result;
-      }
+      if (saved) return parseRawState(JSON.parse(saved));
     } catch (e) {
       console.warn('Failed to load menu from localStorage, using defaults:', e);
     }
-    return { menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout, homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) } };
+    return defaultStoreState();
   });
 
   useEffect(() => {
@@ -603,12 +612,59 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch { /* ignore invalid hex */ }
   }, [state.settings]);
 
+  // ── Refs ──────────────────────────────────────────────────────────────────
+  const adminPasswordRef      = useRef<string | null>(null);
+  const stateRef              = useRef(state);
+  const skipServerSyncRef     = useRef(false); // set true while hydrating from server
+  const isHydratedRef         = useRef(false);
+  const pendingInitialSyncRef = useRef<string | null>(null);
+
+  // Keep stateRef current so setAdminPassword can read it without a dep
+  useEffect(() => { stateRef.current = state; }, [state]);
+
+  // ── Hydrate from server on mount (server is source of truth) ─────────────
   useEffect(() => {
+    fetch('/api/menu')
+      .then(r => { if (!r.ok) throw new Error('no data'); return r.json(); })
+      .then((data: Record<string, unknown> | null) => {
+        if (data && typeof data === 'object') {
+          skipServerSyncRef.current = true;   // don't echo back to server
+          setState(parseRawState(data));
+        }
+      })
+      .catch(() => { /* keep localStorage state */ })
+      .finally(() => {
+        isHydratedRef.current = true;
+        // If admin authenticated before hydration finished, do the deferred push now
+        // (stateRef is now up-to-date with server data, so no stale-overwrite risk)
+        const pw = pendingInitialSyncRef.current;
+        if (pw) {
+          pendingInitialSyncRef.current = null;
+          fetch('/api/menu', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
+            body:    JSON.stringify({ ...stateRef.current, _schemaVer: 4 }),
+          }).catch(e => console.warn('Deferred initial sync failed:', e));
+        }
+      });
+  }, []);
+
+  // ── Persist: localStorage always; server when admin is logged in ──────────
+  useEffect(() => {
+    const payload = JSON.stringify({ ...state, _schemaVer: 4 });
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 4 }));
+      localStorage.setItem(STORAGE_KEY, payload);
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }
+    if (adminPasswordRef.current && !skipServerSyncRef.current) {
+      fetch('/api/menu', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPasswordRef.current },
+        body:    payload,
+      }).catch(e => console.warn('Server sync failed:', e));
+    }
+    skipServerSyncRef.current = false;
   }, [state]);
 
   const updateMenu = useCallback((updater: (prev: MenuData) => MenuData) => {
@@ -635,8 +691,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout, homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) } });
   }, []);
 
+  /** Set when the admin logs in so subsequent saves also go to the server. */
+  const setAdminPassword = useCallback((pw: string | null) => {
+    adminPasswordRef.current = pw;
+    if (pw) {
+      if (!isHydratedRef.current) {
+        // Hydration still in progress — defer the push so we don't clobber
+        // newer server data with potentially stale localStorage state.
+        pendingInitialSyncRef.current = pw;
+      } else {
+        // Already hydrated — stateRef has server data, safe to push.
+        fetch('/api/menu', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
+          body:    JSON.stringify({ ...stateRef.current, _schemaVer: 4 }),
+        }).catch(e => console.warn('Initial server sync failed:', e));
+      }
+    } else {
+      pendingInitialSyncRef.current = null;
+    }
+  }, []);
+
   return (
-    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, resetToDefaults }}>
+    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, resetToDefaults, setAdminPassword }}>
       {children}
     </StoreContext.Provider>
   );

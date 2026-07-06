@@ -24,26 +24,41 @@ import * as Tabs from '@radix-ui/react-tabs';
 // SettingsPanel — gear button + slide-in panel
 // ---------------------------------------------------------------------------
 export function SettingsPanel() {
+  const { setAdminPassword } = useStore();
   const [isOpen, setIsOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
 
   const handleOpen = () => setIsOpen(true);
   const handleClose = () => {
+    setAdminPassword(null);
     setIsOpen(false);
     setIsAuthenticated(false);
     setPassword('');
     setAuthError('');
   };
 
-  const handleAuth = (e: React.FormEvent) => {
+  const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === 'chef2026') {
-      setIsAuthenticated(true);
-      setAuthError('');
-    } else {
-      setAuthError('Password errata. Riprova.');
+    setAuthLoading(true);
+    setAuthError('');
+    try {
+      const r = await fetch('/api/menu/verify', {
+        method:  'POST',
+        headers: { 'X-Admin-Password': password },
+      });
+      if (r.ok) {
+        setAdminPassword(password);
+        setIsAuthenticated(true);
+      } else {
+        setAuthError('Password errata. Riprova.');
+      }
+    } catch {
+      setAuthError('Errore di connessione al server.');
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -151,10 +166,11 @@ function AuthForm({
         )}
         <button
           type="submit"
-          className="w-full py-3 rounded-lg font-medium text-sm transition-opacity hover:opacity-90"
+          disabled={authLoading}
+          className="w-full py-3 rounded-lg font-medium text-sm transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
           style={{ background: 'var(--color-accent)', color: '#000' }}
         >
-          Accedi
+          {authLoading ? 'Verifica…' : 'Accedi'}
         </button>
       </form>
     </div>
