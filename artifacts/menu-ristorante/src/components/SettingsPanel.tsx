@@ -114,6 +114,7 @@ export function SettingsPanel() {
                   setPassword={setPassword}
                   error={authError}
                   onSubmit={handleAuth}
+                  loading={authLoading}
                 />
               ) : (
                 <SettingsContent />
@@ -134,11 +135,13 @@ function AuthForm({
   setPassword,
   error,
   onSubmit,
+  loading,
 }: {
   password: string;
   setPassword: (v: string) => void;
   error: string;
   onSubmit: (e: React.FormEvent) => void;
+  loading?: boolean;
 }) {
   return (
     <div className="flex flex-col items-center justify-center h-full p-10">
