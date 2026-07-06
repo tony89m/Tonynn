@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { autoDetectAllergens } from './allergens';
 
+export interface MenuItemBox {
+  enabled: boolean;
+  color:   string;   // hex, e.g. '#ffffff'
+  opacity: number;   // 0–100
+}
+
 export interface MenuItem {
   id: string;
   name: string;
@@ -9,6 +15,8 @@ export interface MenuItem {
   visible: boolean;
   /** IDs of active allergens, e.g. ['gluten','milk']. Undefined = not yet set. */
   allergens?: string[];
+  /** Optional background box rendered behind the item on the menu. */
+  box?: MenuItemBox;
 }
 
 /** All editable UI text labels — section headings, page titles, card headings */
@@ -348,16 +356,30 @@ function safeMenuSection(value: unknown, fallback: MenuItem[]): MenuItem[] {
         typeof (item as MenuItem).name === 'string' &&
         typeof (item as MenuItem).visible === 'boolean',
     )
-    .map(item => ({
-      id:          item.id as string,
-      name:        item.name as string,
-      description: typeof item.description === 'string' ? item.description : '',
-      price:       typeof item.price       === 'string' ? item.price       : '',
-      visible:     item.visible as boolean,
-      allergens:   Array.isArray(item.allergens)
-        ? (item.allergens as unknown[]).filter(x => typeof x === 'string') as string[]
-        : undefined,
-    }));
+    .map(item => {
+      const rawBox = item.box as Record<string, unknown> | undefined;
+      const box: MenuItemBox | undefined =
+        rawBox && typeof rawBox === 'object' && typeof rawBox.enabled === 'boolean'
+          ? (() => {
+              const rawOpacity = typeof rawBox.opacity === 'number' ? rawBox.opacity : 20;
+              const opacity    = Number.isFinite(rawOpacity) ? Math.min(100, Math.max(0, rawOpacity)) : 20;
+              const rawColor   = typeof rawBox.color === 'string' ? rawBox.color : '#ffffff';
+              const color      = /^#[0-9A-Fa-f]{6}$/.test(rawColor) ? rawColor : '#ffffff';
+              return { enabled: rawBox.enabled as boolean, color, opacity };
+            })()
+          : undefined;
+      return {
+        id:          item.id as string,
+        name:        item.name as string,
+        description: typeof item.description === 'string' ? item.description : '',
+        price:       typeof item.price       === 'string' ? item.price       : '',
+        visible:     item.visible as boolean,
+        allergens:   Array.isArray(item.allergens)
+          ? (item.allergens as unknown[]).filter(x => typeof x === 'string') as string[]
+          : undefined,
+        box,
+      };
+    });
   return filtered.length > 0 ? filtered : fallback;
 }
 
@@ -583,7 +605,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 3 }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 4 }));
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }

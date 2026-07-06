@@ -16,7 +16,7 @@ import {
   Scissors,
   Loader2,
 } from 'lucide-react';
-import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings, HomePageSettings, HomePageButton } from '../lib/store';
+import { useStore, MenuItem, MenuItemBox, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings, HomePageSettings, HomePageButton } from '../lib/store';
 import { ALLERGENS, autoDetectAllergens } from '../lib/allergens';
 import * as Tabs from '@radix-ui/react-tabs';
 
@@ -710,7 +710,7 @@ function TabTesti() {
              style={{ background: '#1a1a1a', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
           Caratteri
         </div>
-        <div className="divide-y" style={{ divideColor: 'rgba(255,255,255,0.05)' }}>
+        <div className="divide-y divide-white/5">
           {FONT_GROUPS.map(({ label, key, preview, previewClass }) => {
             const current = settings[key] ?? FONT_OPTIONS[0].value;
             return (
@@ -876,6 +876,15 @@ function SectionEditor({
     setItemAllergens(item.id, autoDetectAllergens(item.name + ' ' + item.description));
   };
 
+  const updateItemBox = (id: string, box: MenuItemBox | undefined) => {
+    updateMenu(prev => ({
+      ...prev,
+      [sectionKey]: (prev[sectionKey] as MenuItem[]).map(item =>
+        item.id === id ? { ...item, box } : item,
+      ),
+    }));
+  };
+
   const deleteItem = (id: string) => {
     if (confirmDeleteId === id) {
       updateMenu(prev => ({
@@ -1038,6 +1047,106 @@ function SectionEditor({
                   placeholder="Prezzo (es. 12€)"
                   style={{ ...inp, fontSize: 13, color: 'rgba(255,255,255,0.75)', padding: '10px 14px' }}
                 />
+
+                {/* Riquadro sfondo */}
+                <div style={{ background: '#181818', borderRadius: 8, padding: '8px 10px', border: '1px solid rgba(255,255,255,0.07)' }}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-zinc-500 uppercase tracking-wider" style={{ fontSize: 10 }}>Riquadro sfondo</span>
+                    <button
+                      onClick={() => {
+                        const current = item.box;
+                        if (current) {
+                          updateItemBox(item.id, { ...current, enabled: !current.enabled });
+                        } else {
+                          updateItemBox(item.id, { enabled: true, color: '#ffffff', opacity: 15 });
+                        }
+                      }}
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        letterSpacing: '0.06em',
+                        padding: '2px 8px',
+                        borderRadius: 4,
+                        border: item.box?.enabled
+                          ? '1px solid rgba(var(--color-accent-rgb,212,168,67),0.5)'
+                          : '1px solid rgba(255,255,255,0.12)',
+                        background: item.box?.enabled
+                          ? 'rgba(var(--color-accent-rgb,212,168,67),0.12)'
+                          : 'rgba(255,255,255,0.05)',
+                        color: item.box?.enabled ? 'var(--color-accent)' : 'rgba(255,255,255,0.35)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {item.box?.enabled ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+
+                  {item.box?.enabled && (
+                    <div className="mt-2 space-y-2">
+                      {/* Colore */}
+                      <div className="flex items-center gap-2">
+                        <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', minWidth: 48 }}>Colore</span>
+                        <div style={{ position: 'relative', width: 28, height: 28, flexShrink: 0 }}>
+                          <div
+                            style={{
+                              width: 28, height: 28, borderRadius: 6,
+                              background: item.box.color,
+                              border: '1.5px solid rgba(255,255,255,0.15)',
+                              cursor: 'pointer',
+                            }}
+                          />
+                          <input
+                            type="color"
+                            value={item.box.color}
+                            onChange={e => updateItemBox(item.id, { ...item.box!, color: e.target.value })}
+                            style={{
+                              position: 'absolute', inset: 0, opacity: 0,
+                              width: '100%', height: '100%', cursor: 'pointer',
+                            }}
+                          />
+                        </div>
+                        <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', fontFamily: 'monospace' }}>
+                          {item.box.color}
+                        </span>
+                      </div>
+
+                      {/* Opacità */}
+                      <div className="flex items-center gap-2">
+                        <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', minWidth: 48 }}>Opacità</span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={item.box.opacity}
+                          onChange={e => updateItemBox(item.id, { ...item.box!, opacity: Number(e.target.value) })}
+                          style={{ flex: 1, accentColor: 'var(--color-accent)' }}
+                        />
+                        <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', minWidth: 28, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                          {item.box.opacity}%
+                        </span>
+                      </div>
+
+                      {/* Anteprima */}
+                      <div
+                        style={{
+                          borderRadius: 6,
+                          height: 14,
+                          background: (() => {
+                            try {
+                              const h = item.box.color.replace('#','');
+                              const r = parseInt(h.slice(0,2),16);
+                              const g = parseInt(h.slice(2,4),16);
+                              const b = parseInt(h.slice(4,6),16);
+                              return `rgba(${r},${g},${b},${item.box.opacity/100})`;
+                            } catch { return 'rgba(255,255,255,0.15)'; }
+                          })(),
+                          border: '1px solid rgba(255,255,255,0.08)',
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* ── Action bar ── */}

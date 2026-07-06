@@ -1,5 +1,15 @@
 import React from 'react';
 import { MenuItem, useStore } from '../lib/store';
+
+function hexToRgba(hex: string, alpha: number): string {
+  const h = (hex ?? '').replace('#', '');
+  if (!/^[0-9A-Fa-f]{6}$/.test(h)) return `rgba(255,255,255,${alpha})`;
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  const a = Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 0;
+  return `rgba(${r},${g},${b},${a})`;
+}
 import { ALLERGENS } from '../lib/allergens';
 import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 
@@ -47,8 +57,20 @@ export function MenuListItem({
 
   if (!item.visible) return null;
 
+  const box = item.box?.enabled ? item.box : null;
+  const boxStyle: React.CSSProperties = box
+    ? {
+        background:   hexToRgba(box.color, box.opacity / 100),
+        borderRadius: 10,
+        padding:      '10px 14px',
+      }
+    : {};
+
   return (
-    <div className={`flex flex-col ${className}`} style={{ marginBottom: `${itemGapPx}px` }}>
+    <div
+      className={`flex flex-col ${className}`}
+      style={{ marginBottom: `${itemGapPx}px`, ...boxStyle }}
+    >
       <div className="flex items-baseline w-full">
         <div className="text-accent mr-3 text-xl leading-none font-bold shrink-0">·</div>
         <span
