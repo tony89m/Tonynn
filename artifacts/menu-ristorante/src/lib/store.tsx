@@ -621,15 +621,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Keep stateRef current so saveToServer can read it without a closure dep
   useEffect(() => { stateRef.current = state; }, [state]);
 
-  // ── Hydrate from server on mount (server is source of truth) ─────────────
-  useEffect(() => {
+  // ── Fetch from server (used for mount, polling, and visibility change) ────
+  const fetchFromServer = useCallback(() => {
     fetch('/api/menu')
       .then(r => { if (!r.ok) throw new Error('no data'); return r.json(); })
       .then((data: Record<string, unknown> | null) => {
         if (data && typeof data === 'object') setState(parseRawState(data));
       })
-      .catch(() => { /* keep localStorage state on network failure */ });
+      .catch(() => { /* keep current state on network failure */ });
   }, []);
+
+  // ── Hydrate from server on mount (server is source of truth) ─────────────
+  useEffect(() => {
+    fetchFromServer();
+  }, [fetchFromServer]);
+
+  // ── Poll every 30 s so all visitors get chef's updates automatically ──────
+  useEffect(() => {
+    const id = setInterval(fetchFromServer, 30_000);
+    return () => clearInterval(id);
+  }, [fetchFromServer]);
+
+  // ── Refetch immediately when the user returns to this tab ─────────────────
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchFromServer();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [fetchFromServer]);
 
   // ── Persist to localStorage on every change (crash recovery / fast load) ──
   useEffect(() => {
