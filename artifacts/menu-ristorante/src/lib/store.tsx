@@ -465,8 +465,10 @@ interface StoreContextType {
   updateLayout: (updater: (prev: LayoutSettings) => LayoutSettings) => void;
   updateHomePage: (updater: (prev: HomePageSettings) => HomePageSettings) => void;
   resetToDefaults: () => void;
-  /** Call with the admin password on login; null on logout. Enables server sync. */
+  /** Call with the admin password on login; null on logout. */
   setAdminPassword: (pw: string | null) => void;
+  /** Explicitly push current state to the server. Throws on failure. */
+  saveToServer: () => Promise<void>;
 }
 
 const StoreContext = createContext<StoreContextType | null>(null);
@@ -612,14 +614,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch { /* ignore invalid hex */ }
   }, [state.settings]);
 
-  // ── Refs ──────────────────────────────────────────────────────────────────
-  const adminPasswordRef      = useRef<string | null>(null);
-  const stateRef              = useRef(state);
-  const skipServerSyncRef     = useRef(false); // set true while hydrating from server
-  const isHydratedRef         = useRef(false);
-  const pendingInitialSyncRef = useRef<string | null>(null);
+  // ── Refs ─────────────────────────────────────────────────────────────────
+  const adminPasswordRef = useRef<string | null>(null);
+  const stateRef         = useRef(state);
 
-  // Keep stateRef current so setAdminPassword can read it without a dep
+  // Keep stateRef current so saveToServer can read it without a closure dep
   useEffect(() => { stateRef.current = state; }, [state]);
 
   // ── Hydrate from server on mount (server is source of truth) ─────────────
@@ -627,44 +626,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     fetch('/api/menu')
       .then(r => { if (!r.ok) throw new Error('no data'); return r.json(); })
       .then((data: Record<string, unknown> | null) => {
-        if (data && typeof data === 'object') {
-          skipServerSyncRef.current = true;   // don't echo back to server
-          setState(parseRawState(data));
-        }
+        if (data && typeof data === 'object') setState(parseRawState(data));
       })
-      .catch(() => { /* keep localStorage state */ })
-      .finally(() => {
-        isHydratedRef.current = true;
-        // If admin authenticated before hydration finished, do the deferred push now
-        // (stateRef is now up-to-date with server data, so no stale-overwrite risk)
-        const pw = pendingInitialSyncRef.current;
-        if (pw) {
-          pendingInitialSyncRef.current = null;
-          fetch('/api/menu', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
-            body:    JSON.stringify({ ...stateRef.current, _schemaVer: 4 }),
-          }).catch(e => console.warn('Deferred initial sync failed:', e));
-        }
-      });
+      .catch(() => { /* keep localStorage state on network failure */ });
   }, []);
 
-  // ── Persist: localStorage always; server when admin is logged in ──────────
+  // ── Persist to localStorage on every change (crash recovery / fast load) ──
   useEffect(() => {
-    const payload = JSON.stringify({ ...state, _schemaVer: 4 });
     try {
-      localStorage.setItem(STORAGE_KEY, payload);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 4 }));
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }
-    if (adminPasswordRef.current && !skipServerSyncRef.current) {
-      fetch('/api/menu', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPasswordRef.current },
-        body:    payload,
-      }).catch(e => console.warn('Server sync failed:', e));
-    }
-    skipServerSyncRef.current = false;
   }, [state]);
 
   const updateMenu = useCallback((updater: (prev: MenuData) => MenuData) => {
@@ -691,29 +664,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout, homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) } });
   }, []);
 
-  /** Set when the admin logs in so subsequent saves also go to the server. */
+  /** Store the admin password so saveToServer can use it. */
   const setAdminPassword = useCallback((pw: string | null) => {
     adminPasswordRef.current = pw;
-    if (pw) {
-      if (!isHydratedRef.current) {
-        // Hydration still in progress — defer the push so we don't clobber
-        // newer server data with potentially stale localStorage state.
-        pendingInitialSyncRef.current = pw;
-      } else {
-        // Already hydrated — stateRef has server data, safe to push.
-        fetch('/api/menu', {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
-          body:    JSON.stringify({ ...stateRef.current, _schemaVer: 4 }),
-        }).catch(e => console.warn('Initial server sync failed:', e));
-      }
-    } else {
-      pendingInitialSyncRef.current = null;
-    }
+  }, []);
+
+  /** Explicitly push current state to the server. Throws on failure. */
+  const saveToServer = useCallback(async (): Promise<void> => {
+    const pw = adminPasswordRef.current;
+    if (!pw) throw new Error('Non autenticato');
+    const payload = JSON.stringify({ ...stateRef.current, _schemaVer: 4 });
+    const r = await fetch('/api/menu', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
+      body:    payload,
+    });
+    if (!r.ok) throw new Error(`Errore server: ${r.status}`);
   }, []);
 
   return (
-    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, resetToDefaults, setAdminPassword }}>
+    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, resetToDefaults, setAdminPassword, saveToServer }}>
       {children}
     </StoreContext.Provider>
   );

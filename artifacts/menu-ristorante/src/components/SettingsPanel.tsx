@@ -18,18 +18,20 @@ import {
 } from 'lucide-react';
 import { useStore, MenuItem, MenuItemBox, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings, HomePageSettings, HomePageButton } from '../lib/store';
 import { ALLERGENS, autoDetectAllergens } from '../lib/allergens';
+import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 import * as Tabs from '@radix-ui/react-tabs';
 
 // ---------------------------------------------------------------------------
 // SettingsPanel — gear button + slide-in panel
 // ---------------------------------------------------------------------------
 export function SettingsPanel() {
-  const { setAdminPassword } = useStore();
+  const { setAdminPassword, saveToServer } = useStore();
   const [isOpen, setIsOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
 
   const handleOpen = () => setIsOpen(true);
   const handleClose = () => {
@@ -38,6 +40,19 @@ export function SettingsPanel() {
     setIsAuthenticated(false);
     setPassword('');
     setAuthError('');
+    setSaveState('idle');
+  };
+
+  const handleSave = async () => {
+    setSaveState('saving');
+    try {
+      await saveToServer();
+      setSaveState('success');
+      setTimeout(() => setSaveState('idle'), 2500);
+    } catch {
+      setSaveState('error');
+      setTimeout(() => setSaveState('idle'), 3000);
+    }
   };
 
   const handleAuth = async (e: React.FormEvent) => {
@@ -120,6 +135,39 @@ export function SettingsPanel() {
                 <SettingsContent />
               )}
             </div>
+
+            {/* Save footer — visible only when authenticated */}
+            {isAuthenticated && (
+              <div
+                className="shrink-0 px-6 py-4"
+                style={{ borderTop: '1px solid rgba(255,255,255,0.08)', background: '#0f0f0f' }}
+              >
+                <button
+                  onClick={handleSave}
+                  disabled={saveState === 'saving'}
+                  className="w-full py-3 rounded-lg font-semibold text-sm tracking-wide transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                  style={{
+                    background:
+                      saveState === 'success' ? 'rgba(74,222,128,0.15)' :
+                      saveState === 'error'   ? 'rgba(248,113,113,0.15)' :
+                      'var(--color-accent)',
+                    color:
+                      saveState === 'success' ? '#4ade80' :
+                      saveState === 'error'   ? '#f87171' :
+                      '#000',
+                    border:
+                      saveState === 'success' ? '1px solid rgba(74,222,128,0.4)' :
+                      saveState === 'error'   ? '1px solid rgba(248,113,113,0.4)' :
+                      '1px solid transparent',
+                  }}
+                >
+                  {saveState === 'saving'  ? 'Salvataggio…' :
+                   saveState === 'success' ? '✓ Salvato' :
+                   saveState === 'error'   ? '✗ Errore, riprova' :
+                   'Salva modifiche'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1023,34 +1071,41 @@ function SectionEditor({
                       Auto-rileva
                     </button>
                   </div>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {ALLERGENS.map(a => {
                       const active = (item.allergens ?? []).includes(a.id);
+                      const entry  = ALLERGEN_ICON_MAP[a.id];
+                      const Icon   = entry?.Icon;
                       return (
                         <button
                           key={a.id}
                           onClick={() => toggleAllergen(item, a.id)}
                           title={a.label}
                           style={{
-                            padding:      '2px 7px',
-                            fontSize:     '0.6rem',
-                            fontFamily:   'monospace',
-                            fontWeight:   700,
-                            letterSpacing:'0.04em',
-                            borderRadius: 3,
-                            border:       active
-                              ? '1px solid rgba(var(--color-accent-rgb,212,168,67),0.55)'
-                              : '1px solid rgba(255,255,255,0.1)',
-                            background:   active
-                              ? 'rgba(var(--color-accent-rgb,212,168,67),0.13)'
-                              : 'rgba(255,255,255,0.04)',
-                            color:        active ? 'var(--color-accent)' : 'rgba(255,255,255,0.28)',
-                            cursor:       'pointer',
-                            transition:   'all 0.15s',
-                            lineHeight:   1.8,
+                            width:          28,
+                            height:         28,
+                            borderRadius:   '50%',
+                            background:     active
+                              ? (entry?.bgColor ?? 'rgba(212,168,67,0.7)')
+                              : 'rgba(255,255,255,0.08)',
+                            border:         active
+                              ? '2px solid rgba(255,255,255,0.45)'
+                              : '2px solid rgba(255,255,255,0.12)',
+                            display:        'flex',
+                            alignItems:     'center',
+                            justifyContent: 'center',
+                            cursor:         'pointer',
+                            transition:     'all 0.15s',
+                            opacity:        active ? 1 : 0.4,
+                            padding:        0,
+                            flexShrink:     0,
                           }}
                         >
-                          {a.code}
+                          {Icon ? <Icon size={15} /> : (
+                            <span style={{ fontFamily: 'monospace', fontSize: '0.42rem', fontWeight: 800, color: 'white', letterSpacing: '0.02em' }}>
+                              {a.code}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
