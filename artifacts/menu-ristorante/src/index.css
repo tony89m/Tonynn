@@ -20,8 +20,13 @@
   --text-opacity: 0.9;
 
   /* Font values are full CSS font-family strings, injected as-is */
-  --app-font-heading: 'Playfair Display', serif;
-  --app-font-body: 'Lato', sans-serif;
+  --app-font-heading:   'Playfair Display', serif;
+  --app-font-title:     'Playfair Display', serif;
+  --app-font-item-name: 'Playfair Display', serif;
+  --app-font-prices:    'Playfair Display', serif;
+  --app-font-item-desc: 'Lato', sans-serif;
+  --app-font-body:      'Lato', sans-serif;
+  --app-font-buttons:   'Playfair Display', serif;
   --font-size-multiplier: 1;
 }
 
@@ -50,13 +55,13 @@ body ::selection {
   overflow: hidden;
 }
 
-.font-heading {
-  font-family: var(--app-font-heading);
-}
-
-.font-body {
-  font-family: var(--app-font-body);
-}
+.font-heading   { font-family: var(--app-font-heading); }
+.font-title     { font-family: var(--app-font-title); }
+.font-item-name { font-family: var(--app-font-item-name); }
+.font-prices    { font-family: var(--app-font-prices); }
+.font-item-desc { font-family: var(--app-font-item-desc); }
+.font-body      { font-family: var(--app-font-body); }
+.font-buttons   { font-family: var(--app-font-buttons); }
 
 .text-accent {
   color: var(--color-accent);

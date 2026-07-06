@@ -167,7 +167,7 @@ export function PageHome() {
                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                   />
                 ) : (
-                  <span className="font-heading uppercase tracking-widest">{btn.label}</span>
+                  <span className="font-buttons uppercase tracking-widest">{btn.label}</span>
                 )}
               </button>
             );
@@ -297,7 +297,7 @@ export function PageCover() {
           }}
         >
           <h2
-            className="font-heading text-accent uppercase text-center"
+            className="font-title text-accent uppercase text-center"
             style={{
               fontSize:      `${pt0.headingSize * 0.8}em`,
               letterSpacing: `${layout.headingLetterSpacing}em`,
@@ -387,7 +387,7 @@ export function PageMainMenu() {
               borderRadius: `${layout.frameBorderRadius}px`,
             }}
           >
-            <h3 className="font-heading text-accent uppercase text-center"
+            <h3 className="font-title text-accent uppercase text-center"
                 style={{
                   fontSize:      `${pt1.headingSize * 0.65}em`,
                   letterSpacing: `${layout.headingLetterSpacing}em`,
@@ -435,7 +435,7 @@ export function PageAdditions() {
 
 
       <div className="text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
-        <h1 className="font-heading text-accent uppercase inline-block"
+        <h1 className="font-title text-accent uppercase inline-block"
             style={{
               fontSize:      `${pt2.headingSize * 1.1}em`,
               letterSpacing: `${layout.headingLetterSpacing}em`,
@@ -502,7 +502,7 @@ export function PageSpecial() {
       {/* Centered title */}
       <div className="w-full text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
         <h1
-          className="font-heading text-accent uppercase"
+          className="font-title text-accent uppercase"
           style={{
             fontSize:      `${pt3.headingSize * 1.6}em`,
             letterSpacing: '0.2em',
@@ -511,7 +511,7 @@ export function PageSpecial() {
           {menu.labels.specialTitle}
         </h1>
         <h2
-          className="font-heading text-accent uppercase"
+          className="font-title text-accent uppercase"
           style={{
             fontSize:      `${pt3.headingSize * 1.1}em`,
             letterSpacing: '0.35em',

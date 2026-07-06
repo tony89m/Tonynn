@@ -135,7 +135,7 @@ export function Navigation({ currentPage, totalPages, onNavigate, atBottom }: Na
             letterSpacing: '0.2em',
             fontSize: arrowSize === 'sm' ? '0.65rem' : arrowSize === 'lg' ? '0.8rem' : '0.7rem',
             color: 'var(--color-accent)',
-            fontFamily: 'var(--app-font-heading, serif)',
+            fontFamily: 'var(--app-font-buttons, var(--app-font-heading, serif))',
             textTransform: 'uppercase',
           }}
           onMouseEnter={e => {

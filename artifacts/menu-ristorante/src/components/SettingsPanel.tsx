@@ -662,18 +662,37 @@ function TabGenerale() {
 // ---------------------------------------------------------------------------
 // Tab 2 — Testi & Stile
 // ---------------------------------------------------------------------------
+
+const FONT_OPTIONS = [
+  { value: "'Playfair Display', serif",   label: 'Playfair Display',   hint: 'Elegante Serif' },
+  { value: "'Cinzel', serif",             label: 'Cinzel',             hint: 'Classico Caps' },
+  { value: "'Cormorant Garamond', serif", label: 'Cormorant Garamond', hint: 'Raffinato Serif' },
+  { value: "'EB Garamond', serif",        label: 'EB Garamond',        hint: 'Tradizionale Serif' },
+  { value: "'Lato', sans-serif",          label: 'Lato',               hint: 'Moderno Sans' },
+  { value: "'Inter', sans-serif",         label: 'Inter',              hint: 'Pulito Sans' },
+];
+
+const FONT_GROUPS: {
+  label: string;
+  key: keyof Pick<
+    ReturnType<typeof useStore>['state']['settings'],
+    'fontHeading' | 'fontTitle' | 'fontItemName' | 'fontPrices' | 'fontItemDesc' | 'fontBody' | 'fontButtons'
+  >;
+  preview: string;
+  previewClass?: string;
+}[] = [
+  { label: 'Intestazioni sezioni',  key: 'fontHeading',  preview: 'Antipasti · Primi · Secondi',   previewClass: 'uppercase tracking-widest font-semibold' },
+  { label: 'Titoli pagina',         key: 'fontTitle',    preview: 'Componi tu il Menù',             previewClass: 'uppercase tracking-wider' },
+  { label: 'Nomi piatti',           key: 'fontItemName', preview: 'Salmone gravlax al lime',        previewClass: 'font-semibold tracking-wide' },
+  { label: 'Prezzi',                key: 'fontPrices',   preview: '12€ · 18€ · 24€',               previewClass: 'font-bold tracking-wide' },
+  { label: 'Descrizioni piatti',    key: 'fontItemDesc', preview: 'con burrata, pomodorini e basilico fresco', previewClass: 'uppercase tracking-widest text-xs' },
+  { label: 'Testo corpo / regole',  key: 'fontBody',     preview: '45€ con 3 portate — bevande escluse', previewClass: '' },
+  { label: 'Pulsanti navigazione',  key: 'fontButtons',  preview: 'Menù · Sfoglia · Carta dei Vini', previewClass: 'uppercase tracking-widest' },
+];
+
 function TabTesti() {
   const { state, updateSettings } = useStore();
   const { settings } = state;
-
-  const fontOptions = [
-    { value: "'Playfair Display', serif", label: 'Playfair Display — Elegante Serif' },
-    { value: "'Cinzel', serif", label: 'Cinzel — Classico Caps' },
-    { value: "'Cormorant Garamond', serif", label: 'Cormorant Garamond — Raffinato' },
-    { value: "'EB Garamond', serif", label: 'EB Garamond — Tradizionale' },
-    { value: "'Lato', sans-serif", label: 'Lato — Moderno Sans' },
-    { value: "'Inter', sans-serif", label: 'Inter — Pulito Sans' },
-  ];
 
   const selectStyle = {
     background: '#1a1a1a',
@@ -682,43 +701,54 @@ function TabTesti() {
   };
 
   return (
-    <div className="space-y-7 pb-10">
-      <Field label="Font Intestazioni">
-        <select
-          value={settings.fontHeading}
-          onChange={e => updateSettings(s => ({ ...s, fontHeading: e.target.value }))}
-          className="w-full rounded-lg px-4 py-2.5 text-sm focus:outline-none"
-          style={selectStyle}
-        >
-          {fontOptions.map(f => (
-            <option key={f.value} value={f.value} style={{ fontFamily: f.value }}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-      </Field>
+    <div className="space-y-5 pb-10">
 
-      <Field label="Font Corpo Testo">
-        <select
-          value={settings.fontBody}
-          onChange={e => updateSettings(s => ({ ...s, fontBody: e.target.value }))}
-          className="w-full rounded-lg px-4 py-2.5 text-sm focus:outline-none"
-          style={selectStyle}
-        >
-          {fontOptions.map(f => (
-            <option key={f.value} value={f.value}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-      </Field>
+      {/* ── Font per ogni elemento ── */}
+      <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="px-5 py-3 text-xs font-semibold uppercase tracking-widest text-zinc-500"
+             style={{ background: '#1a1a1a', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+          Caratteri
+        </div>
+        <div className="divide-y" style={{ divideColor: 'rgba(255,255,255,0.05)' }}>
+          {FONT_GROUPS.map(({ label, key, preview, previewClass }) => {
+            const current = settings[key] ?? FONT_OPTIONS[0].value;
+            return (
+              <div key={key} className="p-4 space-y-2" style={{ background: '#111' }}>
+                <label className="text-xs text-zinc-400 font-medium">{label}</label>
+                <select
+                  value={current}
+                  onChange={e => updateSettings(s => ({ ...s, [key]: e.target.value }))}
+                  className="w-full rounded-lg px-3 py-2 text-sm focus:outline-none"
+                  style={selectStyle}
+                >
+                  {FONT_OPTIONS.map(f => (
+                    <option key={f.value} value={f.value}>
+                      {f.label} — {f.hint}
+                    </option>
+                  ))}
+                </select>
+                {/* Live preview */}
+                <div
+                  className={`px-3 py-2 rounded-md text-sm truncate ${previewClass ?? ''}`}
+                  style={{
+                    fontFamily: current,
+                    background: '#1a1a1a',
+                    color: 'var(--color-accent)',
+                    opacity: 0.9,
+                  }}
+                >
+                  {preview}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
+      {/* ── Dimensione e opacità ── */}
       <Field label={`Grandezza Testo: ${settings.fontSizeMultiplier.toFixed(2)}×`}>
         <input
-          type="range"
-          min="0.7"
-          max="1.5"
-          step="0.05"
+          type="range" min="0.7" max="1.5" step="0.05"
           value={settings.fontSizeMultiplier}
           onChange={e => updateSettings(s => ({ ...s, fontSizeMultiplier: parseFloat(e.target.value) }))}
           className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
@@ -731,10 +761,7 @@ function TabTesti() {
 
       <Field label={`Opacità Testi Secondari: ${settings.textOpacity}%`}>
         <input
-          type="range"
-          min="40"
-          max="100"
-          step="5"
+          type="range" min="40" max="100" step="5"
           value={settings.textOpacity}
           onChange={e => updateSettings(s => ({ ...s, textOpacity: parseInt(e.target.value) }))}
           className="w-full h-1.5 rounded-full appearance-none cursor-pointer"

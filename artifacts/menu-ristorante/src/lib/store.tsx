@@ -109,10 +109,20 @@ export interface SettingsData {
   accentColor: string;
   textColor: string;
   textOpacity: number;
-  /** Full CSS font-family string, e.g. "'Playfair Display', serif" */
+  /** Section headings: ANTIPASTI, PRIMI, etc. */
   fontHeading: string;
-  /** Full CSS font-family string, e.g. "'Lato', sans-serif" */
+  /** Page / section main titles: "Componi tu il Menù", "Aggiunte", "Special" */
+  fontTitle: string;
+  /** Dish names in the menu list */
+  fontItemName: string;
+  /** Prices */
+  fontPrices: string;
+  /** Dish descriptions */
+  fontItemDesc: string;
+  /** General body text: rules, explanations */
   fontBody: string;
+  /** Navigation & home page buttons */
+  fontButtons: string;
   fontSizeMultiplier: number;
 }
 
@@ -256,8 +266,13 @@ const defaultSettings: SettingsData = {
   accentColor: '#d4a843',
   textColor: '#ffffff',
   textOpacity: 90,
-  fontHeading: "'Playfair Display', serif",
-  fontBody: "'Lato', sans-serif",
+  fontHeading:  "'Playfair Display', serif",
+  fontTitle:    "'Playfair Display', serif",
+  fontItemName: "'Playfair Display', serif",
+  fontPrices:   "'Playfair Display', serif",
+  fontItemDesc: "'Lato', sans-serif",
+  fontBody:     "'Lato', sans-serif",
+  fontButtons:  "'Playfair Display', serif",
   fontSizeMultiplier: 1,
 };
 
@@ -511,8 +526,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--color-accent', s.accentColor);
     root.style.setProperty('--color-text', s.textColor);
     root.style.setProperty('--text-opacity', String(s.textOpacity / 100));
-    root.style.setProperty('--app-font-heading', s.fontHeading);
-    root.style.setProperty('--app-font-body', s.fontBody);
+    root.style.setProperty('--app-font-heading',   s.fontHeading);
+    root.style.setProperty('--app-font-title',     s.fontTitle    ?? s.fontHeading);
+    root.style.setProperty('--app-font-item-name', s.fontItemName ?? s.fontHeading);
+    root.style.setProperty('--app-font-prices',    s.fontPrices   ?? s.fontHeading);
+    root.style.setProperty('--app-font-item-desc', s.fontItemDesc ?? s.fontBody);
+    root.style.setProperty('--app-font-body',      s.fontBody);
+    root.style.setProperty('--app-font-buttons',   s.fontButtons  ?? s.fontHeading);
     root.style.setProperty('--font-size-multiplier', String(s.fontSizeMultiplier));
     // Derived accent colours with opacity (for borders / backgrounds)
     try {

@@ -50,7 +50,7 @@ export function MenuListItem({
       <div className="flex items-baseline w-full">
         <div className="text-accent mr-3 text-xl leading-none font-bold shrink-0">·</div>
         <span
-          className="font-heading font-semibold tracking-wide"
+          className="font-item-name font-semibold tracking-wide"
           style={{ fontSize: `${itemNameSize}em` }}
         >
           {item.name}
@@ -59,7 +59,7 @@ export function MenuListItem({
           <>
             <span className="flex-grow border-b-2 border-dotted border-accent/40 mx-3 relative top-[-6px]" />
             <span
-              className="font-heading font-bold text-accent whitespace-nowrap pl-1"
+              className="font-prices font-bold text-accent whitespace-nowrap pl-1"
               style={{ fontSize: `${itemNameSize * 0.96}em` }}
             >
               {item.price}
@@ -69,7 +69,7 @@ export function MenuListItem({
       </div>
       {item.description && (
         <div
-          className="pl-6 font-body uppercase tracking-widest leading-relaxed"
+          className="pl-6 font-item-desc uppercase tracking-widest leading-relaxed"
           style={{
             fontSize: `${itemDescSize}em`,
             opacity: 'var(--text-opacity)',
