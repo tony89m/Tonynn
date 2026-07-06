@@ -17,6 +17,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useStore, MenuItem, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings, HomePageSettings, HomePageButton } from '../lib/store';
+import { ALLERGENS, autoDetectAllergens } from '../lib/allergens';
 import * as Tabs from '@radix-ui/react-tabs';
 
 // ---------------------------------------------------------------------------
@@ -854,6 +855,27 @@ function SectionEditor({
     }));
   };
 
+  const setItemAllergens = (id: string, allergens: string[]) => {
+    updateMenu(prev => ({
+      ...prev,
+      [sectionKey]: (prev[sectionKey] as MenuItem[]).map(item =>
+        item.id === id ? { ...item, allergens } : item,
+      ),
+    }));
+  };
+
+  const toggleAllergen = (item: MenuItem, aid: string) => {
+    const current = item.allergens ?? [];
+    const next = current.includes(aid)
+      ? current.filter(x => x !== aid)
+      : [...current, aid];
+    setItemAllergens(item.id, next);
+  };
+
+  const runAutoDetect = (item: MenuItem) => {
+    setItemAllergens(item.id, autoDetectAllergens(item.name + ' ' + item.description));
+  };
+
   const deleteItem = (id: string) => {
     if (confirmDeleteId === id) {
       updateMenu(prev => ({
@@ -958,6 +980,55 @@ function SectionEditor({
                   placeholder="Descrizione (opzionale)"
                   style={{ ...inp, fontSize: 13, color: 'rgba(255,255,255,0.6)', padding: '10px 14px' }}
                 />
+
+                {/* Allergeni */}
+                <div style={{ background: '#181818', borderRadius: 8, padding: '8px 10px', border: '1px solid rgba(255,255,255,0.07)' }}>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs text-zinc-500 uppercase tracking-wider" style={{ fontSize: 10 }}>Allergeni</span>
+                    <button
+                      onClick={() => runAutoDetect(item)}
+                      className="text-xs transition-colors"
+                      style={{ fontSize: 10, color: 'rgba(var(--color-accent-rgb,212,168,67),0.65)', letterSpacing: '0.06em' }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--color-accent)'; }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(var(--color-accent-rgb,212,168,67),0.65)'; }}
+                    >
+                      Auto-rileva
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {ALLERGENS.map(a => {
+                      const active = (item.allergens ?? []).includes(a.id);
+                      return (
+                        <button
+                          key={a.id}
+                          onClick={() => toggleAllergen(item, a.id)}
+                          title={a.label}
+                          style={{
+                            padding:      '2px 7px',
+                            fontSize:     '0.6rem',
+                            fontFamily:   'monospace',
+                            fontWeight:   700,
+                            letterSpacing:'0.04em',
+                            borderRadius: 3,
+                            border:       active
+                              ? '1px solid rgba(var(--color-accent-rgb,212,168,67),0.55)'
+                              : '1px solid rgba(255,255,255,0.1)',
+                            background:   active
+                              ? 'rgba(var(--color-accent-rgb,212,168,67),0.13)'
+                              : 'rgba(255,255,255,0.04)',
+                            color:        active ? 'var(--color-accent)' : 'rgba(255,255,255,0.28)',
+                            cursor:       'pointer',
+                            transition:   'all 0.15s',
+                            lineHeight:   1.8,
+                          }}
+                        >
+                          {a.code}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* Prezzo — full width so thumb is easy to tap */}
                 <input
                   type="text"
@@ -1176,7 +1247,8 @@ const KNOWN_PAGES_FOR_TARGET = [
   { id: 'cover',     label: 'Menù' },
   { id: 'main',      label: 'Menù principale' },
   { id: 'additions', label: 'Aggiunte' },
-  { id: 'special',   label: 'Special' },
+  { id: 'allergens', label: 'Allergeni' },
+  { id: 'special',   label: 'Special (overlay)' },
 ] as const;
 
 function TabIngresso() {
@@ -1514,7 +1586,7 @@ function TabIngresso() {
 // Tab 4 — Footer / Immagini
 // ---------------------------------------------------------------------------
 
-const FOOTER_PAGE_LABELS = ['Cover', 'Menù', 'Aggiunte', 'Special'] as const;
+const FOOTER_PAGE_LABELS = ['Cover', 'Menù', 'Aggiunte', 'Allergeni'] as const;
 
 function TabFooter() {
   const { state, updateFooterImages } = useStore();
@@ -1947,7 +2019,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 // ---------------------------------------------------------------------------
 // Per-page text size editor (used inside TabLayout)
 // ---------------------------------------------------------------------------
-const PAGE_NAMES = ['Cover', 'Menù principale', 'Aggiunte', 'Special'] as const;
+const PAGE_NAMES = ['Cover', 'Menù principale', 'Aggiunte', 'Allergeni'] as const;
 
 function PageTextEditor() {
   const { state, updateLayout } = useStore();
@@ -2307,7 +2379,7 @@ function TabLayout() {
         <p className="text-xs text-zinc-500 leading-snug mb-1">
           Carica dal dispositivo o incolla un URL. L'opacità controlla quanto l'immagine traspare sullo sfondo.
         </p>
-        {(['Cover', 'Menù principale', 'Aggiunte', 'Special'] as const).map((name, idx) => {
+        {(['Cover', 'Menù principale', 'Aggiunte', 'Allergeni'] as const).map((name, idx) => {
           const bg = L.bgImages[idx] ?? { url: '', opacity: 25 };
           const isDataUrl = bg.url.startsWith('data:');
           return (

@@ -28,7 +28,7 @@ export function useOpenSpecial(): () => void {
  * The ordered list of main page IDs (not including home or special).
  * Special is now an overlay, not part of the main navigation flow.
  */
-export const MAIN_PAGE_IDS = ['cover', 'main', 'additions'] as const;
+export const MAIN_PAGE_IDS = ['cover', 'main', 'additions', 'allergens'] as const;
 export type MainPageId = typeof MAIN_PAGE_IDS[number];
 
 /** Resolve a targetPageId to an absolute page index. Returns -1 if unknown. */

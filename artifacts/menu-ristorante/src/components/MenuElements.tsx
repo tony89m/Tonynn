@@ -1,5 +1,6 @@
 import React from 'react';
 import { MenuItem, useStore } from '../lib/store';
+import { ALLERGENS } from '../lib/allergens';
 
 export function MenuSectionHeading({
   title,
@@ -77,6 +78,35 @@ export function MenuListItem({
           }}
         >
           {item.description}
+        </div>
+      )}
+      {(item.allergens?.length ?? 0) > 0 && (
+        <div className="pl-6 flex flex-wrap gap-0.5 mt-0.5">
+          {(item.allergens ?? []).map(aid => {
+            const def = ALLERGENS.find(a => a.id === aid);
+            if (!def) return null;
+            return (
+              <span
+                key={aid}
+                title={def.label}
+                style={{
+                  display: 'inline-block',
+                  fontSize: '0.5rem',
+                  fontFamily: 'monospace',
+                  fontWeight: 700,
+                  letterSpacing: '0.04em',
+                  padding: '1px 4px',
+                  borderRadius: 2,
+                  border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.38)',
+                  background: 'rgba(var(--color-accent-rgb,212,168,67),0.07)',
+                  color: 'var(--color-accent)',
+                  lineHeight: 1.7,
+                }}
+              >
+                {def.code}
+              </span>
+            );
+          })}
         </div>
       )}
     </div>

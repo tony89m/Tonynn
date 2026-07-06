@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { StoreProvider, useStore } from './lib/store';
 import { PageScrollContext } from './lib/pageScrollContext';
 import { NavigationContext, resolveTargetPage } from './lib/navigationContext';
-import { PageCover, PageMainMenu, PageAdditions, PageSpecial, PageHome } from './components/Pages';
+import { PageCover, PageMainMenu, PageAdditions, PageAllergens, PageSpecial, PageHome } from './components/Pages';
 import { Navigation } from './components/Navigation';
 import { SettingsPanel } from './components/SettingsPanel';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -12,6 +12,7 @@ const MAIN_PAGES = [
   { id: 'cover',     component: PageCover },
   { id: 'main',      component: PageMainMenu },
   { id: 'additions', component: PageAdditions },
+  { id: 'allergens', component: PageAllergens },
 ] as const;
 
 const EASING: [number, number, number, number] = [0.22, 1, 0.36, 1];

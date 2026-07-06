@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { autoDetectAllergens } from './allergens';
 
 export interface MenuItem {
   id: string;
@@ -6,6 +7,8 @@ export interface MenuItem {
   description: string;
   price: string;
   visible: boolean;
+  /** IDs of active allergens, e.g. ['gluten','milk']. Undefined = not yet set. */
+  allergens?: string[];
 }
 
 /** All editable UI text labels — section headings, page titles, card headings */
@@ -336,14 +339,25 @@ export const defaultLayout: LayoutSettings = {
 
 function safeMenuSection(value: unknown, fallback: MenuItem[]): MenuItem[] {
   if (!Array.isArray(value)) return fallback;
-  const filtered = value.filter(
-    (item): item is MenuItem =>
-      item !== null &&
-      typeof item === 'object' &&
-      typeof (item as MenuItem).id === 'string' &&
-      typeof (item as MenuItem).name === 'string' &&
-      typeof (item as MenuItem).visible === 'boolean',
-  );
+  const filtered = value
+    .filter(
+      (item): item is Record<string, unknown> =>
+        item !== null &&
+        typeof item === 'object' &&
+        typeof (item as MenuItem).id === 'string' &&
+        typeof (item as MenuItem).name === 'string' &&
+        typeof (item as MenuItem).visible === 'boolean',
+    )
+    .map(item => ({
+      id:          item.id as string,
+      name:        item.name as string,
+      description: typeof item.description === 'string' ? item.description : '',
+      price:       typeof item.price       === 'string' ? item.price       : '',
+      visible:     item.visible as boolean,
+      allergens:   Array.isArray(item.allergens)
+        ? (item.allergens as unknown[]).filter(x => typeof x === 'string') as string[]
+        : undefined,
+    }));
   return filtered.length > 0 ? filtered : fallback;
 }
 
@@ -448,7 +462,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const pm = parsed.menu ?? {};
         const ps = parsed.settings ?? {};
         const pl = parsed.layout ?? {};
-        return {
+        const result: StoreState = {
           menu: {
             ...defaultMenu,
             ...pm,
@@ -468,8 +482,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           },
           settings: { ...defaultSettings, ...ps },
           footerImages: safeFooterImages(parsed.footerImages),
-          // If _schemaVer is missing, data was saved before the home-page feature
-          // existed. Force enabled:true so the page shows up immediately on first load.
           homePage: (() => {
             const hp = safeHomePage(parsed.homePage);
             // v0→v1: first load with home-page feature — force enabled
@@ -487,15 +499,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             return hp;
           })(),
           layout: (() => {
-            // Backward-compat: old data may have flat headingSize/itemNameSize/itemDescSize
-            // instead of the new pageText[4] array.
             const legacyPt: PageTextSettings = {
               headingSize:  typeof pl.headingSize  === 'number' ? pl.headingSize  : defaultPageText.headingSize,
               itemNameSize: typeof pl.itemNameSize === 'number' ? pl.itemNameSize : defaultPageText.itemNameSize,
               itemDescSize: typeof pl.itemDescSize === 'number' ? pl.itemDescSize : defaultPageText.itemDescSize,
             };
             const safePageText = (raw: unknown): PageTextSettings[] => {
-              // Normalise a single entry from persisted data, falling back to legacyPt
               const normEntry = (pt: unknown): PageTextSettings => {
                 const p = (pt ?? {}) as Partial<PageTextSettings>;
                 return {
@@ -504,11 +513,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   itemDescSize: typeof p.itemDescSize === 'number' ? p.itemDescSize : legacyPt.itemDescSize,
                 };
               };
-              // Accept any array — preserve present entries, fill missing ones
               if (Array.isArray(raw)) {
                 return [0, 1, 2, 3].map(i => normEntry(raw[i]));
               }
-              // No pageText in saved data at all (legacy flat fields only)
               return [legacyPt, { ...legacyPt }, { ...legacyPt }, { ...legacyPt }];
             };
             return {
@@ -524,6 +531,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             };
           })(),
         };
+
+        // v2→v3: auto-detect allergens for items that have none set yet
+        if ((parsed._schemaVer ?? 0) < 3) {
+          const secs = ['antipasti', 'primi', 'secondi', 'contorni', 'dessert', 'menuBaby', 'special'] as const;
+          for (const sec of secs) {
+            (result.menu[sec] as MenuItem[]).forEach(item => {
+              if (!item.allergens) {
+                item.allergens = autoDetectAllergens(item.name + ' ' + item.description);
+              }
+            });
+          }
+        }
+
+        return result;
       }
     } catch (e) {
       console.warn('Failed to load menu from localStorage, using defaults:', e);
@@ -562,7 +583,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 2 }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 3 }));
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }
