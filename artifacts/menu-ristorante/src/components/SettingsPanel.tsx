@@ -169,11 +169,11 @@ function AuthForm({
         )}
         <button
           type="submit"
-          disabled={authLoading}
+          disabled={loading}
           className="w-full py-3 rounded-lg font-medium text-sm transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
           style={{ background: 'var(--color-accent)', color: '#000' }}
         >
-          {authLoading ? 'Verifica…' : 'Accedi'}
+          {loading ? 'Verifica…' : 'Accedi'}
         </button>
       </form>
     </div>
