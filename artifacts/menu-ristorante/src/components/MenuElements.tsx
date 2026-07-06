@@ -1,6 +1,7 @@
 import React from 'react';
 import { MenuItem, useStore } from '../lib/store';
 import { ALLERGENS } from '../lib/allergens';
+import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 
 export function MenuSectionHeading({
   title,
@@ -81,30 +82,33 @@ export function MenuListItem({
         </div>
       )}
       {(item.allergens?.length ?? 0) > 0 && (
-        <div className="pl-6 flex flex-wrap gap-0.5 mt-0.5">
+        <div className="pl-6 flex flex-wrap gap-1 mt-1">
           {(item.allergens ?? []).map(aid => {
-            const def = ALLERGENS.find(a => a.id === aid);
+            const def   = ALLERGENS.find(a => a.id === aid);
+            const entry = ALLERGEN_ICON_MAP[aid];
             if (!def) return null;
+            const Icon = entry?.Icon;
             return (
-              <span
+              <div
                 key={aid}
                 title={def.label}
                 style={{
-                  display: 'inline-block',
-                  fontSize: '0.5rem',
-                  fontFamily: 'monospace',
-                  fontWeight: 700,
-                  letterSpacing: '0.04em',
-                  padding: '1px 4px',
-                  borderRadius: 2,
-                  border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.38)',
-                  background: 'rgba(var(--color-accent-rgb,212,168,67),0.07)',
-                  color: 'var(--color-accent)',
-                  lineHeight: 1.7,
+                  width:          20,
+                  height:         20,
+                  borderRadius:   '50%',
+                  background:     entry?.bgColor ?? 'rgba(212,168,67,0.5)',
+                  display:        'flex',
+                  alignItems:     'center',
+                  justifyContent: 'center',
+                  flexShrink:     0,
                 }}
               >
-                {def.code}
-              </span>
+                {Icon ? <Icon size={12} /> : (
+                  <span style={{ fontFamily: 'monospace', fontSize: '0.42rem', fontWeight: 800, color: 'white', letterSpacing: '0.02em' }}>
+                    {def.code}
+                  </span>
+                )}
+              </div>
             );
           })}
         </div>
