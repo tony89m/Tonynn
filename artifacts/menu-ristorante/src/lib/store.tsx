@@ -74,7 +74,7 @@ export interface HomePageSettings {
 }
 
 export const defaultHomePage: HomePageSettings = {
-  enabled: false,
+  enabled: true,
   showLogo: true,
   logoSize: 120,
   bgImage: { url: '', opacity: 25 },
@@ -452,7 +452,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           },
           settings: { ...defaultSettings, ...ps },
           footerImages: safeFooterImages(parsed.footerImages),
-          homePage: safeHomePage(parsed.homePage),
+          // If _schemaVer is missing, data was saved before the home-page feature
+          // existed. Force enabled:true so the page shows up immediately on first load.
+          homePage: (() => {
+            const hp = safeHomePage(parsed.homePage);
+            if (!parsed._schemaVer) hp.enabled = true;
+            return hp;
+          })(),
           layout: (() => {
             // Backward-compat: old data may have flat headingSize/itemNameSize/itemDescSize
             // instead of the new pageText[4] array.
@@ -524,7 +530,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 1 }));
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }
