@@ -483,6 +483,107 @@ export function PageAdditions() {
 // ---------------------------------------------------------------------------
 // Page 3 — Allergeni
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Shared — allergen grid (used in PageAllergens + PageSpecial)
+// ---------------------------------------------------------------------------
+function AllergenGrid({ accent, topGap }: { accent: string; topGap?: string }) {
+  return (
+    <>
+      {/* ── Header ── */}
+      <div className="text-center" style={{ marginTop: topGap ?? 0, marginBottom: '1rem' }}>
+        <h2
+          className="font-title text-accent uppercase inline-block"
+          style={{
+            fontSize:      '1.1em',
+            letterSpacing: '0.22em',
+            borderBottom:  `1px solid ${hexToRgba(accent, 0.3)}`,
+            paddingBottom: '0.25em',
+            paddingLeft:   '0.4em',
+            paddingRight:  '0.4em',
+          }}
+        >
+          Allergeni
+        </h2>
+        <p
+          className="font-body"
+          style={{
+            fontSize:      '0.55em',
+            letterSpacing: '0.12em',
+            opacity:       0.38,
+            marginTop:     '0.4em',
+            textTransform: 'uppercase',
+          }}
+        >
+          14 allergeni ai sensi del Reg. UE 1169/2011
+        </p>
+      </div>
+
+      {/* ── 2-column grid ── */}
+      <div
+        className="grid gap-2 w-full"
+        style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 18rem), 1fr))' }}
+      >
+        {ALLERGENS.map(a => (
+          <div
+            key={a.id}
+            className="flex items-start gap-3"
+            style={{
+              border:         `1px solid ${hexToRgba(accent, 0.18)}`,
+              borderRadius:   6,
+              padding:        '0.6rem 0.85rem',
+              background:     'rgba(0,0,0,0.13)',
+              backdropFilter: 'blur(4px)',
+            }}
+          >
+            <div
+              style={{
+                width:          34,
+                height:         34,
+                flexShrink:     0,
+                borderRadius:   '50%',
+                border:         `1.5px solid ${hexToRgba(accent, 0.5)}`,
+                background:     hexToRgba(accent, 0.08),
+                display:        'flex',
+                alignItems:     'center',
+                justifyContent: 'center',
+              }}
+            >
+              <span style={{ fontFamily: 'monospace', fontSize: '0.58rem', fontWeight: 800, color: accent, letterSpacing: '0.04em' }}>
+                {a.code}
+              </span>
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <h3
+                className="font-heading text-accent uppercase"
+                style={{ fontSize: '0.62rem', letterSpacing: '0.14em', fontWeight: 700, lineHeight: 1.3 }}
+              >
+                {a.label}
+              </h3>
+              <p className="font-body" style={{ fontSize: '0.56rem', opacity: 0.5, marginTop: '0.2em', lineHeight: 1.55 }}>
+                {a.desc}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Disclaimer ── */}
+      <p
+        className="font-body text-center"
+        style={{
+          marginTop:     '1rem',
+          fontSize:      '0.55em',
+          opacity:       0.32,
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+        }}
+      >
+        Per informazioni sugli allergeni presenti nei singoli piatti, rivolgersi al personale di sala
+      </p>
+    </>
+  );
+}
+
 export function PageAllergens() {
   const { state } = useStore();
   const { settings, footerImages, layout } = state;
@@ -498,109 +599,7 @@ export function PageAllergens() {
 
   return (
     <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative" style={outerPad}>
-
-      {/* ── Header ── */}
-      <div className="text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.7}rem` }}>
-        <h1
-          className="font-title text-accent uppercase inline-block"
-          style={{
-            fontSize:      '1.45em',
-            letterSpacing: '0.22em',
-            borderBottom:  `1px solid ${hexToRgba(accent, 0.3)}`,
-            paddingBottom: '0.3em',
-            paddingLeft:   '0.4em',
-            paddingRight:  '0.4em',
-          }}
-        >
-          Allergeni
-        </h1>
-        <p
-          className="font-body"
-          style={{
-            fontSize:      '0.6em',
-            letterSpacing: '0.12em',
-            opacity:       0.4,
-            marginTop:     '0.5em',
-            textTransform: 'uppercase',
-          }}
-        >
-          14 allergeni ai sensi del Reg. UE 1169/2011
-        </p>
-      </div>
-
-      {/* ── 2-column grid ── */}
-      <div className="grid grid-cols-1 gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 18rem), 1fr))' }}>
-        {ALLERGENS.map(a => (
-          <div
-            key={a.id}
-            className="flex items-start gap-3"
-            style={{
-              border:        `1px solid ${hexToRgba(accent, 0.18)}`,
-              borderRadius:  6,
-              padding:       '0.6rem 0.85rem',
-              background:    `rgba(0,0,0,0.13)`,
-              backdropFilter: 'blur(4px)',
-            }}
-          >
-            {/* Badge circle */}
-            <div
-              style={{
-                width:          34,
-                height:         34,
-                flexShrink:     0,
-                borderRadius:   '50%',
-                border:         `1.5px solid ${hexToRgba(accent, 0.5)}`,
-                background:     hexToRgba(accent, 0.08),
-                display:        'flex',
-                alignItems:     'center',
-                justifyContent: 'center',
-              }}
-            >
-              <span
-                style={{
-                  fontFamily:   'monospace',
-                  fontSize:     '0.58rem',
-                  fontWeight:   800,
-                  color:        accent,
-                  letterSpacing:'0.04em',
-                }}
-              >
-                {a.code}
-              </span>
-            </div>
-            {/* Text */}
-            <div style={{ minWidth: 0 }}>
-              <h3
-                className="font-heading text-accent uppercase"
-                style={{ fontSize: '0.62rem', letterSpacing: '0.14em', fontWeight: 700, lineHeight: 1.3 }}
-              >
-                {a.label}
-              </h3>
-              <p
-                className="font-body"
-                style={{ fontSize: '0.56rem', opacity: 0.5, marginTop: '0.2em', lineHeight: 1.55 }}
-              >
-                {a.desc}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* ── Disclaimer ── */}
-      <p
-        className="font-body text-center"
-        style={{
-          marginTop:     `${layout.pagePaddingV * 0.6}rem`,
-          fontSize:      '0.55em',
-          opacity:       0.35,
-          letterSpacing: '0.08em',
-          textTransform: 'uppercase',
-        }}
-      >
-        Per informazioni sugli allergeni presenti nei singoli piatti, rivolgersi al personale di sala
-      </p>
-
+      <AllergenGrid accent={accent} />
       <FooterImages images={footerImages} pageIndex={3} />
     </div>
   );
@@ -679,6 +678,18 @@ export function PageSpecial() {
            style={{ opacity: 'var(--text-opacity)', fontSize: `${pt3.itemDescSize * 0.9}em` }}>
           {menu.specialFooter}
         </p>
+      </div>
+
+      {/* ── Allergen grid ── */}
+      <div
+        className="w-full max-w-3xl"
+        style={{
+          marginTop:  `${layout.pagePaddingV}rem`,
+          paddingTop: `${layout.pagePaddingV * 0.5}rem`,
+          borderTop:  `1px solid ${hexToRgba(accent, layout.accentLineOpacity / 100)}`,
+        }}
+      >
+        <AllergenGrid accent={accent} />
       </div>
 
       <FooterImages images={footerImages} pageIndex={3} />
