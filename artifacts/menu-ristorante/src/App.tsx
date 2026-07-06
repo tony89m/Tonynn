@@ -6,7 +6,7 @@ import { PageCover, PageMainMenu, PageAdditions, PageSpecial, PageHome } from '.
 import { Navigation } from './components/Navigation';
 import { SettingsPanel } from './components/SettingsPanel';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronUp, Home } from 'lucide-react';
+import { ChevronUp, Home, BookOpen } from 'lucide-react';
 
 const MAIN_PAGES = [
   { id: 'cover',     component: PageCover },
@@ -212,6 +212,23 @@ function AppContent() {
                 >
                   <Home size={iconSize} className="text-accent" strokeWidth={1.5} />
                 </button>
+
+                {/* Cover shortcut — only when home page is enabled and we're past the cover */}
+                {homePage.enabled && currentPage > 1 && (
+                  <button
+                    onClick={() => navigateTo(1)}
+                    aria-label="Vai alla Cover"
+                    style={navBtnStyle(true)}
+                    onMouseEnter={e => {
+                      (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+                    }}
+                    onMouseLeave={e => {
+                      (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+                    }}
+                  >
+                    <BookOpen size={iconSize} className="text-accent" strokeWidth={1.5} />
+                  </button>
+                )}
 
                 {/* Back — go to previous page */}
                 <button

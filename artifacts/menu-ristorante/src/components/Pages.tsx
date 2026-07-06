@@ -119,19 +119,6 @@ export function PageHome() {
         </div>
       )}
 
-      {/* Restaurant name */}
-      <h1
-        className="font-heading text-accent uppercase text-center"
-        style={{
-          fontSize:      '1.15rem',
-          letterSpacing: '0.35em',
-          marginBottom:  '3.5rem',
-          opacity:       0.85,
-        }}
-      >
-        {settings.title}
-      </h1>
-
       {/* Navigation buttons */}
       {visibleButtons.length > 0 && (
         <div

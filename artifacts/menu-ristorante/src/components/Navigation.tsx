@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore } from '../lib/store';
-import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react';
+import { ChevronLeft, ChevronUp } from 'lucide-react';
 
 interface NavigationProps {
   currentPage: number;
@@ -23,7 +23,6 @@ export function Navigation({ currentPage, totalPages, onNavigate, atBottom }: Na
 
   const isVertical = scrollDirection === 'vertical';
   const PrevIcon = isVertical ? ChevronUp : ChevronLeft;
-  const NextIcon = isVertical ? ChevronDown : ChevronRight;
 
   // Arrows respect user preference AND only appear when scrolled to page bottom
   const arrowsVisible = showArrows && atBottom;
@@ -114,8 +113,42 @@ export function Navigation({ currentPage, totalPages, onNavigate, atBottom }: Na
         </div>
       )}
 
-      {/* Next arrow — only when arrowsVisible */}
-      {arrowsVisible && arrowBtn(handleNext, NextIcon, 'Pagina successiva', canGoNext)}
+      {/* Sfoglia button — replaces the next arrow; visible when at bottom and can go forward */}
+      {atBottom && canGoNext && (
+        <button
+          onClick={handleNext}
+          aria-label="Pagina successiva"
+          style={{
+            height: btnSize,
+            padding: '0 1.25rem',
+            borderRadius: btnSize / 2,
+            border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.38)',
+            background: 'rgba(0,0,0,0.38)',
+            backdropFilter: 'blur(10px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            transition: 'background 0.2s, transform 0.2s',
+            flexShrink: 0,
+            letterSpacing: '0.2em',
+            fontSize: arrowSize === 'sm' ? '0.65rem' : arrowSize === 'lg' ? '0.8rem' : '0.7rem',
+            color: 'var(--color-accent)',
+            fontFamily: 'var(--app-font-heading, serif)',
+            textTransform: 'uppercase',
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+            (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.05)';
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+            (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
+          }}
+        >
+          Sfoglia
+        </button>
+      )}
     </div>
   );
 }
