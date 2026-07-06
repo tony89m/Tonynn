@@ -79,9 +79,10 @@ export const defaultHomePage: HomePageSettings = {
   logoSize: 120,
   bgImage: { url: '', opacity: 25 },
   buttons: [
-    { id: 'btn_menu',   mode: 'text', label: 'Menù',          imageUrl: '', imageHeight: 48, targetPageId: 'cover',     visible: true },
-    { id: 'btn_wines',  mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines',     visible: false },
-    { id: 'btn_drinks', mode: 'text', label: 'Bevande',        imageUrl: '', imageHeight: 48, targetPageId: 'beverages', visible: false },
+    { id: 'btn_menu',    mode: 'text', label: 'Menù',          imageUrl: '', imageHeight: 48, targetPageId: 'cover',     visible: true },
+    { id: 'btn_special', mode: 'text', label: 'Special',       imageUrl: '', imageHeight: 48, targetPageId: 'special',   visible: true },
+    { id: 'btn_wines',   mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines',    visible: false },
+    { id: 'btn_drinks',  mode: 'text', label: 'Bevande',        imageUrl: '', imageHeight: 48, targetPageId: 'beverages', visible: false },
   ],
 };
 
@@ -471,7 +472,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           // existed. Force enabled:true so the page shows up immediately on first load.
           homePage: (() => {
             const hp = safeHomePage(parsed.homePage);
+            // v0→v1: first load with home-page feature — force enabled
             if (!parsed._schemaVer) hp.enabled = true;
+            // v1→v2: inject default Special button if absent
+            if ((parsed._schemaVer ?? 0) < 2) {
+              const hasSpecial = hp.buttons.some(b => b.targetPageId === 'special');
+              if (!hasSpecial) {
+                const menuIdx = hp.buttons.findIndex(b => b.targetPageId === 'cover');
+                const newBtn: HomePageButton = { id: 'btn_special', mode: 'text', label: 'Special', imageUrl: '', imageHeight: 48, targetPageId: 'special', visible: true };
+                if (menuIdx >= 0) hp.buttons.splice(menuIdx + 1, 0, newBtn);
+                else hp.buttons.push(newBtn);
+              }
+            }
             return hp;
           })(),
           layout: (() => {
@@ -550,7 +562,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 1 }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 2 }));
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }

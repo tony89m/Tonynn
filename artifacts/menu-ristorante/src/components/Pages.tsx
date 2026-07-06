@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useContext, useCallback } from 'react';
 import { useStore, FooterImage, LayoutSettings } from '../lib/store';
 import { PageScrollContext } from '../lib/pageScrollContext';
-import { useNavigateTo, resolveTargetPage } from '../lib/navigationContext';
+import { useNavigateTo, useOpenSpecial, resolveTargetPage } from '../lib/navigationContext';
 import { TriangleLogo } from './TriangleLogo';
 import { MenuListItem, MenuSectionHeading } from './MenuElements';
 
@@ -84,6 +84,7 @@ export function PageHome() {
   const { state } = useStore();
   const { settings, homePage } = state;
   const navigateTo = useNavigateTo();
+  const openSpecial = useOpenSpecial();
   const accent = settings.accentColor;
   const rootRef = usePageRootRef();
 
@@ -126,13 +127,17 @@ export function PageHome() {
           style={{ gap: '1rem', maxWidth: '22rem' }}
         >
           {visibleButtons.map(btn => {
+            const isSpecial = btn.targetPageId === 'special';
             const targetIdx = resolveTargetPage(btn.targetPageId, true);
-            const available = targetIdx >= 0;
+            const available = isSpecial || targetIdx >= 0;
             const isImageMode = btn.mode === 'image' && btn.imageUrl;
             return (
               <button
                 key={btn.id}
-                onClick={() => available && navigateTo(targetIdx)}
+                onClick={() => {
+                  if (isSpecial) openSpecial();
+                  else if (targetIdx >= 0) navigateTo(targetIdx);
+                }}
                 disabled={!available}
                 className="w-full transition-all duration-300 flex items-center justify-center"
                 style={{

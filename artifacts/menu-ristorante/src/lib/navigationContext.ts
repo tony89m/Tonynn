@@ -1,23 +1,34 @@
 import React from 'react';
 
 /**
- * Provides a `navigateTo(pageIndex)` function to any component in the tree,
- * including PageHome which needs to trigger navigation without being wired
- * through props.
+ * Provides navigation helpers to any component in the tree.
+ * - navigateTo(pageIndex): move to a main page by index
+ * - openSpecial(): open the Special menu overlay
  */
-export const NavigationContext = React.createContext<((page: number) => void) | null>(null);
+export interface NavigationContextValue {
+  navigateTo: (page: number) => void;
+  openSpecial: () => void;
+}
+
+export const NavigationContext = React.createContext<NavigationContextValue | null>(null);
 
 /** Returns the navigateTo function, or a no-op if not inside the provider. */
 export function useNavigateTo(): (page: number) => void {
   const ctx = React.useContext(NavigationContext);
-  return ctx ?? (() => {});
+  return ctx?.navigateTo ?? (() => {});
+}
+
+/** Returns the openSpecial function, or a no-op if not inside the provider. */
+export function useOpenSpecial(): () => void {
+  const ctx = React.useContext(NavigationContext);
+  return ctx?.openSpecial ?? (() => {});
 }
 
 /**
- * The ordered list of main page IDs (not including the home page).
- * Position in this array + 1 gives the page index when the home page is enabled.
+ * The ordered list of main page IDs (not including home or special).
+ * Special is now an overlay, not part of the main navigation flow.
  */
-export const MAIN_PAGE_IDS = ['cover', 'main', 'additions', 'special'] as const;
+export const MAIN_PAGE_IDS = ['cover', 'main', 'additions'] as const;
 export type MainPageId = typeof MAIN_PAGE_IDS[number];
 
 /** Resolve a targetPageId to an absolute page index. Returns -1 if unknown. */
