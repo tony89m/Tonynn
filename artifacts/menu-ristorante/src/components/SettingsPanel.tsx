@@ -1146,7 +1146,7 @@ function TabContenuti() {
 // ---------------------------------------------------------------------------
 
 const KNOWN_PAGES_FOR_TARGET = [
-  { id: 'cover',     label: 'Cover' },
+  { id: 'cover',     label: 'Menù' },
   { id: 'main',      label: 'Menù principale' },
   { id: 'additions', label: 'Aggiunte' },
   { id: 'special',   label: 'Special' },

@@ -113,8 +113,9 @@ export function Navigation({ currentPage, totalPages, onNavigate, atBottom }: Na
         </div>
       )}
 
-      {/* Sfoglia button — replaces the next arrow; visible when at bottom and can go forward */}
-      {atBottom && canGoNext && (
+      {/* Sfoglia button — replaces the next arrow; visible when at bottom and can go forward.
+          Hidden on page 0 (home/landing page). */}
+      {atBottom && canGoNext && currentPage > 0 && (
         <button
           onClick={handleNext}
           aria-label="Pagina successiva"

@@ -217,7 +217,7 @@ function AppContent() {
                 {homePage.enabled && currentPage > 1 && (
                   <button
                     onClick={() => navigateTo(1)}
-                    aria-label="Vai alla Cover"
+                    aria-label="Vai al Menù"
                     style={navBtnStyle(true)}
                     onMouseEnter={e => {
                       (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
