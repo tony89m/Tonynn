@@ -120,7 +120,7 @@ export function PageHome() {
     >
       {/* Logo */}
       {homePage.showLogo && (
-        <div style={{ marginBottom: '2.5rem' }}>
+        <div style={{ marginBottom: `${homePage.logoGap ?? 40}px` }}>
           {settings.logo ? (
             <img
               src={settings.logo}

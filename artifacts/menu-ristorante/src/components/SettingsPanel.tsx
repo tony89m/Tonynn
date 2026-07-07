@@ -15,8 +15,10 @@ import {
   Upload,
   Scissors,
   Loader2,
+  FileDown,
 } from 'lucide-react';
 import { useStore, MenuItem, MenuItemBox, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings, HomePageSettings, HomePageButton } from '../lib/store';
+import { exportMenuPdf, exportSpecialPdf, exportWinePdf } from '../lib/pdfExport';
 import { ALLERGENS, autoDetectAllergens } from '../lib/allergens';
 import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -246,6 +248,7 @@ function SettingsContent() {
           { value: 'contenuti', label: 'Testi' },
           { value: 'footer',    label: 'Footer' },
           { value: 'layout',    label: 'Layout' },
+          { value: 'esporta',   label: 'Esporta' },
         ].map(tab => (
           <Tabs.Trigger
             key={tab.value}
@@ -276,6 +279,7 @@ function SettingsContent() {
         <Tabs.Content value="contenuti"><TabContenuti /></Tabs.Content>
         <Tabs.Content value="footer"><TabFooter /></Tabs.Content>
         <Tabs.Content value="layout"><TabLayout /></Tabs.Content>
+        <Tabs.Content value="esporta"><TabExport /></Tabs.Content>
       </div>
     </Tabs.Root>
   );
@@ -1530,15 +1534,26 @@ function TabIngresso() {
               label="Mostra logo"
             />
             {homePage.showLogo && (
-              <SliderRow
-                label="Dimensione logo"
-                value={homePage.logoSize}
-                min={48}
-                max={300}
-                step={8}
-                display={`${homePage.logoSize}px`}
-                onChange={v => upd('logoSize', v)}
-              />
+              <>
+                <SliderRow
+                  label="Dimensione logo"
+                  value={homePage.logoSize}
+                  min={48}
+                  max={300}
+                  step={8}
+                  display={`${homePage.logoSize}px`}
+                  onChange={v => upd('logoSize', v)}
+                />
+                <SliderRow
+                  label="Distanza dai pulsanti"
+                  value={homePage.logoGap ?? 40}
+                  min={0}
+                  max={160}
+                  step={4}
+                  display={`${homePage.logoGap ?? 40}px`}
+                  onChange={v => upd('logoGap', v)}
+                />
+              </>
             )}
           </LayoutSection>
 
@@ -2727,6 +2742,92 @@ function TabLayout() {
           </Field>
         )}
       </LayoutSection>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tab Esporta — PDF download
+// ---------------------------------------------------------------------------
+function TabExport() {
+  const { state } = useStore();
+  const { menu, settings, wineList } = state;
+
+  const exports: Array<{
+    id: string;
+    label: string;
+    sublabel: string;
+    color: string;
+    fn: () => void;
+  }> = [
+    {
+      id: 'menu',
+      label: 'Menù',
+      sublabel: 'Copertina con regole + tutte le portate visibili',
+      color: settings.accentColor || '#d4a843',
+      fn: () => exportMenuPdf(menu, settings),
+    },
+    {
+      id: 'special',
+      label: 'Special',
+      sublabel: 'Lista delle voci speciali del giorno',
+      color: settings.accentColor || '#d4a843',
+      fn: () => exportSpecialPdf(menu, settings),
+    },
+    {
+      id: 'vini',
+      label: 'Carta dei Vini',
+      sublabel: 'Copertina + lista vini per categoria',
+      color: wineList.accentColor || '#c9a84c',
+      fn: () => exportWinePdf(wineList, settings),
+    },
+  ];
+
+  return (
+    <div className="space-y-5 pb-10">
+      {/* Intro */}
+      <div className="rounded-xl p-4" style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <p className="text-sm text-zinc-300 font-medium mb-1">Scarica PDF</p>
+        <p className="text-xs text-zinc-500 leading-relaxed">
+          Ogni pulsante apre una pagina di stampa ottimizzata. Nel dialogo di stampa del browser scegli
+          <strong className="text-zinc-400"> "Salva come PDF"</strong> come stampante per scaricare il file.
+        </p>
+      </div>
+
+      {/* Export buttons */}
+      <div className="space-y-3">
+        {exports.map(exp => (
+          <button
+            key={exp.id}
+            onClick={exp.fn}
+            className="w-full flex items-center gap-4 rounded-xl p-4 text-left transition-all hover:brightness-110 active:scale-[0.98]"
+            style={{
+              background: '#1a1a1a',
+              border: `1px solid rgba(255,255,255,0.08)`,
+            }}
+          >
+            <div
+              className="flex items-center justify-center rounded-lg shrink-0"
+              style={{ width: 40, height: 40, background: `${exp.color}18`, border: `1px solid ${exp.color}40` }}
+            >
+              <FileDown size={18} style={{ color: exp.color }} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-white">{exp.label}</p>
+              <p className="text-xs text-zinc-500 mt-0.5 leading-snug">{exp.sublabel}</p>
+            </div>
+            <span className="text-xs text-zinc-600 shrink-0 uppercase tracking-widest">PDF</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Tip */}
+      <div className="rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.08)' }}>
+        <p className="text-xs text-zinc-600 leading-relaxed">
+          <span className="text-zinc-500 font-medium">Suggerimento:</span> per una qualità ottimale disattiva le
+          intestazioni/piè di pagina del browser nelle opzioni di stampa e scegli il formato A4.
+        </p>
+      </div>
     </div>
   );
 }

@@ -90,12 +90,15 @@ export interface HomePageSettings {
   buttonsHAlign: 'flex-start' | 'center' | 'flex-end';
   /** Vertical alignment of the buttons group inside the page */
   buttonsVAlign: 'flex-start' | 'center' | 'flex-end';
+  /** Gap in px between the logo and the buttons group: 0–160, default 40 */
+  logoGap: number;
 }
 
 export const defaultHomePage: HomePageSettings = {
   enabled: true,
   showLogo: true,
   logoSize: 120,
+  logoGap: 40,
   bgImage: { url: '', opacity: 25 },
   buttonSize: 1,
   buttonColor: '',
@@ -568,6 +571,8 @@ function safeHomePage(raw: unknown): HomePageSettings {
     buttonColor:   typeof r.buttonColor === 'string' ? r.buttonColor : defaultHomePage.buttonColor,
     buttonsHAlign: safeHAlign(r.buttonsHAlign),
     buttonsVAlign: safeVAlign(r.buttonsVAlign),
+    logoGap: (typeof r.logoGap === 'number' && Number.isFinite(r.logoGap))
+               ? Math.min(160, Math.max(0, r.logoGap)) : defaultHomePage.logoGap,
     bgImage: {
       url:     typeof bgImage.url     === 'string' ? bgImage.url     : '',
       opacity: typeof bgImage.opacity === 'number' ? Math.min(100, Math.max(0, bgImage.opacity)) : 25,
