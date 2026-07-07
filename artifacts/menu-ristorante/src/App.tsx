@@ -5,6 +5,7 @@ import { NavigationContext, resolveTargetPage } from './lib/navigationContext';
 import { PageCover, PageMainMenu, PageAdditions, PageAllergens, PageSpecial, PageHome } from './components/Pages';
 import { Navigation } from './components/Navigation';
 import { SettingsPanel } from './components/SettingsPanel';
+import { WineOverlay } from './components/wine/WineOverlay';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronUp, Home, BookOpen, X } from 'lucide-react';
 
@@ -24,6 +25,7 @@ function AppContent() {
   const [atBottom, setAtBottom]       = useState(false);
   const [atTop, setAtTop]             = useState(true);
   const [showSpecial, setShowSpecial] = useState(false);
+  const [showWines,   setShowWines]   = useState(false);
 
   // Reference to the current page's scroll container (registered by each page).
   // Never clear on null: the old page fires registerScrollEl(null) when unmounting
@@ -79,7 +81,7 @@ function AppContent() {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'Escape') { setShowSpecial(false); return; }
+      if (e.key === 'Escape') { setShowSpecial(false); setShowWines(false); return; }
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') navigateTo(currentPage + 1);
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') navigateTo(currentPage - 1);
     };
@@ -138,7 +140,7 @@ function AppContent() {
 
   return (
     <PageScrollContext.Provider value={{ setAtBottom, setAtTop, registerScrollEl }}>
-      <NavigationContext.Provider value={{ navigateTo, openSpecial: () => setShowSpecial(true) }}>
+      <NavigationContext.Provider value={{ navigateTo, openSpecial: () => setShowSpecial(true), openWines: () => setShowWines(true) }}>
         <div
           className={`min-h-[100dvh] w-full overflow-hidden relative ${doubleBackground ? 'double-bg' : ''}`}
           style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-text)' }}
@@ -302,6 +304,21 @@ function AppContent() {
                   <span className="uppercase tracking-widest">Chiudi</span>
                 </button>
                 <PageSpecial />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Wine list overlay — slides up from bottom */}
+          <AnimatePresence>
+            {showWines && (
+              <motion.div
+                key="wine-overlay"
+                initial={{ y: '100%', opacity: 0 }}
+                animate={{ y: 0, opacity: 1, transition: { duration: 0.55, ease: EASING } }}
+                exit={{ y: '100%', opacity: 0, transition: { duration: 0.4, ease: EASING } }}
+                className="absolute inset-0 z-[60]"
+              >
+                <WineOverlay onClose={() => setShowWines(false)} />
               </motion.div>
             )}
           </AnimatePresence>

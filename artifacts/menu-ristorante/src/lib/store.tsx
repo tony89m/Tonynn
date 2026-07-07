@@ -92,7 +92,7 @@ export const defaultHomePage: HomePageSettings = {
   buttons: [
     { id: 'btn_menu',    mode: 'text', label: 'Menù',          imageUrl: '', imageHeight: 48, targetPageId: 'cover',     visible: true },
     { id: 'btn_special', mode: 'text', label: 'Special',       imageUrl: '', imageHeight: 48, targetPageId: 'special',   visible: true },
-    { id: 'btn_wines',   mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines',    visible: false },
+    { id: 'btn_wines',   mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines',    visible: true },
     { id: 'btn_drinks',  mode: 'text', label: 'Bevande',        imageUrl: '', imageHeight: 48, targetPageId: 'beverages', visible: false },
   ],
 };
@@ -111,6 +111,76 @@ export interface FooterImage {
   /** Rendered height in px */
   height: number;
 }
+
+// ---------------------------------------------------------------------------
+// Wine list
+// ---------------------------------------------------------------------------
+
+export interface WineItem {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
+  year?: string;
+  visible: boolean;
+}
+
+export interface WineCategory {
+  id: string;
+  name: string;
+  items: WineItem[];
+}
+
+export interface WineListState {
+  categories: WineCategory[];
+  coverBgColor: string;
+  listBgColor: string;
+  accentColor: string;
+  textDarkColor: string;
+  textLightColor: string;
+  fontFamily: string;
+}
+
+export const defaultWineList: WineListState = {
+  coverBgColor: '#0a1628',
+  listBgColor:  '#f5ede0',
+  accentColor:  '#c9a84c',
+  textDarkColor:  '#1a2744',
+  textLightColor: '#f5ede0',
+  fontFamily:   "'Playfair Display', serif",
+  categories: [
+    {
+      id: 'wcat_rosso', name: 'Vini Rossi',
+      items: [
+        { id: 'wr1', name: 'Chianti Classico',       description: 'Toscana, Sangiovese',             price: '35€', year: '2020', visible: true },
+        { id: 'wr2', name: 'Barolo',                  description: 'Piemonte, Nebbiolo',              price: '65€', year: '2019', visible: true },
+        { id: 'wr3', name: 'Primitivo di Manduria',   description: 'Puglia',                          price: '28€', year: '2021', visible: true },
+      ],
+    },
+    {
+      id: 'wcat_rosato', name: 'Vini Rosati',
+      items: [
+        { id: 'wro1', name: "Cerasuolo d'Abruzzo",   description: 'Abruzzo, Montepulciano',          price: '25€', year: '2022', visible: true },
+        { id: 'wro2', name: 'Rosato di Salento',      description: 'Puglia, Negramaro',               price: '22€', year: '2022', visible: true },
+      ],
+    },
+    {
+      id: 'wcat_bianco', name: 'Vini Bianchi',
+      items: [
+        { id: 'wb1', name: 'Vermentino di Sardegna', description: 'Sardegna',                        price: '28€', year: '2022', visible: true },
+        { id: 'wb2', name: 'Fiano di Avellino',       description: 'Campania',                        price: '30€', year: '2021', visible: true },
+        { id: 'wb3', name: 'Pinot Grigio',             description: 'Alto Adige',                      price: '26€', year: '2022', visible: true },
+      ],
+    },
+    {
+      id: 'wcat_bollicine', name: 'Bollicine',
+      items: [
+        { id: 'wbl1', name: 'Prosecco Extra Dry',    description: 'Veneto, Glera',                   price: '28€', year: 'NV',   visible: true },
+        { id: 'wbl2', name: 'Franciacorta Brut',      description: 'Lombardia, Chardonnay',           price: '45€', year: 'NV',   visible: true },
+      ],
+    },
+  ],
+};
 
 export interface SettingsData {
   title: string;
@@ -193,6 +263,7 @@ export interface StoreState {
   footerImages: FooterImage[];
   layout: LayoutSettings;
   homePage: HomePageSettings;
+  wineList: WineListState;
 }
 
 // ---------------------------------------------------------------------------
@@ -464,6 +535,12 @@ interface StoreContextType {
   updateFooterImages: (updater: (prev: FooterImage[]) => FooterImage[]) => void;
   updateLayout: (updater: (prev: LayoutSettings) => LayoutSettings) => void;
   updateHomePage: (updater: (prev: HomePageSettings) => HomePageSettings) => void;
+  updateWineList: (updater: (prev: WineListState) => WineListState) => void;
+  /**
+   * Atomically update wineList in React state AND push the full merged state
+   * to the server. Avoids the stateRef timing race of updateWineList + saveToServer.
+   */
+  saveWineListToServer: (updated: WineListState) => Promise<void>;
   resetToDefaults: () => void;
   /** Call with the admin password on login; null on logout. */
   setAdminPassword: (pw: string | null) => void;
@@ -484,6 +561,7 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
   const ps = (parsed.settings ?? {}) as Record<string, unknown>;
   const pl = (parsed.layout ?? {}) as Record<string, unknown>;
   const result: StoreState = {
+    wineList: defaultWineList, // filled below after migrations
     menu: {
       ...defaultMenu,
       ...pm,
@@ -559,6 +637,56 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
       });
     }
   }
+  // ── Wine list hydration ────────────────────────────────────────────────
+  result.wineList = (() => {
+    const pw = parsed.wineList;
+    if (!pw || typeof pw !== 'object') return defaultWineList;
+    const raw = pw as Record<string, unknown>;
+    const cats = Array.isArray(raw.categories)
+      ? (raw.categories as unknown[])
+          .filter(c => c && typeof c === 'object')
+          .map(c => {
+            const cat = c as Record<string, unknown>;
+            return {
+              id:   typeof cat.id   === 'string' ? cat.id   : 'wcat_' + Math.random().toString(36).slice(2),
+              name: typeof cat.name === 'string' ? cat.name : 'Categoria',
+              items: Array.isArray(cat.items)
+                ? (cat.items as unknown[]).filter(it => it && typeof it === 'object').map(it => {
+                    const item = it as Record<string, unknown>;
+                    return {
+                      id:          typeof item.id          === 'string'  ? item.id          : 'w_' + Math.random().toString(36).slice(2),
+                      name:        typeof item.name        === 'string'  ? item.name        : '',
+                      description: typeof item.description === 'string'  ? item.description : '',
+                      price:       typeof item.price       === 'string'  ? item.price       : '',
+                      year:        typeof item.year        === 'string'  ? item.year        : undefined,
+                      visible:     typeof item.visible     === 'boolean' ? item.visible     : true,
+                    };
+                  })
+                : [],
+            };
+          })
+      : defaultWineList.categories;
+    return {
+      ...defaultWineList,
+      ...raw,
+      categories: cats.length > 0 ? cats : defaultWineList.categories,
+    } as WineListState;
+  })();
+
+  // ── v4→v5: ensure btn_wines exists and is visible ───────────────────────
+  if (((parsed._schemaVer as number) ?? 0) < 5) {
+    const winesIdx = result.homePage.buttons.findIndex(b => b.targetPageId === 'wines');
+    if (winesIdx >= 0) {
+      // Button exists — force visible on first upgrade
+      result.homePage.buttons[winesIdx] = { ...result.homePage.buttons[winesIdx], visible: true };
+    } else {
+      const specialIdx = result.homePage.buttons.findIndex(b => b.targetPageId === 'special');
+      const wineBtn: HomePageButton = { id: 'btn_wines', mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines', visible: true };
+      if (specialIdx >= 0) result.homePage.buttons.splice(specialIdx + 1, 0, wineBtn);
+      else result.homePage.buttons.push(wineBtn);
+    }
+  }
+
   return result;
 }
 
@@ -568,6 +696,7 @@ const defaultStoreState = (): StoreState => ({
   footerImages: [],
   layout: defaultLayout,
   homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) },
+  wineList: { ...defaultWineList, categories: defaultWineList.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })) },
 });
 
 // ---------------------------------------------------------------------------
@@ -654,7 +783,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // ── Persist to localStorage on every change (crash recovery / fast load) ──
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 4 }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 5 }));
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }
@@ -680,8 +809,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState(prev => ({ ...prev, homePage: updater(prev.homePage) }));
   }, []);
 
+  const updateWineList = useCallback((updater: (prev: WineListState) => WineListState) => {
+    setState(prev => ({ ...prev, wineList: updater(prev.wineList) }));
+  }, []);
+
   const resetToDefaults = useCallback(() => {
-    setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout, homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) } });
+    setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout, homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) }, wineList: { ...defaultWineList, categories: defaultWineList.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })) } });
   }, []);
 
   /** Store the admin password so saveToServer can use it. */
@@ -689,11 +822,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     adminPasswordRef.current = pw;
   }, []);
 
-  /** Explicitly push current state to the server. Throws on failure. */
-  const saveToServer = useCallback(async (): Promise<void> => {
+  /** Low-level POST helper shared by saveToServer and saveWineListToServer. */
+  const postToServer = useCallback(async (payload: string): Promise<void> => {
     const pw = adminPasswordRef.current;
     if (!pw) throw new Error('Non autenticato');
-    const payload = JSON.stringify({ ...stateRef.current, _schemaVer: 4 });
     const r = await fetch('/api/menu', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
@@ -702,8 +834,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!r.ok) throw new Error(`Errore server: ${r.status}`);
   }, []);
 
+  /** Explicitly push current state to the server. Throws on failure. */
+  const saveToServer = useCallback(async (): Promise<void> => {
+    await postToServer(JSON.stringify({ ...stateRef.current, _schemaVer: 5 }));
+  }, [postToServer]);
+
+  /**
+   * Atomically update wineList in React state AND push to server.
+   * Uses the caller-supplied `updated` object so there is no stateRef timing dependency.
+   */
+  const saveWineListToServer = useCallback(async (updated: WineListState): Promise<void> => {
+    const merged = { ...stateRef.current, wineList: updated, _schemaVer: 5 };
+    await postToServer(JSON.stringify(merged));
+    // Update React state after successful save so UI stays in sync
+    setState(prev => ({ ...prev, wineList: updated }));
+  }, [postToServer]);
+
   return (
-    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, resetToDefaults, setAdminPassword, saveToServer }}>
+    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, updateWineList, saveWineListToServer, resetToDefaults, setAdminPassword, saveToServer }}>
       {children}
     </StoreContext.Provider>
   );

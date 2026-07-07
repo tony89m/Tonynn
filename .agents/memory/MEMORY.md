@@ -1,1 +1,2 @@
 - [Server-sync architecture](server-sync-arch.md) — menu state in PostgreSQL so all visitors see the same data; admin verifies password server-side.
+- [Wine list feature](wine-list-arch.md) — WineOverlay overlay (cover + list + settings) added; state lives in StoreState.wineList; schema v5 migration auto-enables btn_wines.
