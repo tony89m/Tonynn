@@ -143,11 +143,16 @@ export interface WineListState {
   coverLogoSize: number;    // px
   // List page
   listBgColor: string;
-  listHeaderColor: string;  // "Carta dei Vini" in list header
+  listHeaderColor: string;  // accent color in list header
   categoryColor: string;
   wineNameColor: string;
   priceColor: string;
   descColor: string;
+  // Text sizes (rem, 0.6 – 2.0)
+  categorySize: number;
+  wineNameSize: number;
+  priceSize: number;
+  descSize: number;
   // Shared
   accentColor: string;
   textDarkColor: string;
@@ -169,6 +174,10 @@ export const defaultWineList: WineListState = {
   wineNameColor:   '#1a2744',
   priceColor:      '#1a2744',
   descColor:       '#5a4a3a',
+  categorySize:    0.72,
+  wineNameSize:    0.96,
+  priceSize:       0.9,
+  descSize:        0.75,
   accentColor:     '#c9a84c',
   textDarkColor:   '#1a2744',
   textLightColor:  '#f5ede0',
@@ -709,6 +718,10 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
       wineNameColor:   str('wineNameColor')   ?? defaultWineList.wineNameColor,
       priceColor:      str('priceColor')      ?? defaultWineList.priceColor,
       descColor:       str('descColor')       ?? defaultWineList.descColor,
+      categorySize:    num('categorySize')    ?? defaultWineList.categorySize,
+      wineNameSize:    num('wineNameSize')    ?? defaultWineList.wineNameSize,
+      priceSize:       num('priceSize')       ?? defaultWineList.priceSize,
+      descSize:        num('descSize')        ?? defaultWineList.descSize,
       accentColor:     str('accentColor')     ?? defaultWineList.accentColor,
       textDarkColor:   str('textDarkColor')   ?? defaultWineList.textDarkColor,
       textLightColor:  str('textLightColor')  ?? defaultWineList.textLightColor,

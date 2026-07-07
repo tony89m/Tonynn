@@ -289,13 +289,6 @@ function WineListPage({ wl, onBack, onSettings }: {
           Copertina
         </button>
 
-        <div style={{
-          fontStyle: 'italic', fontSize: '1.05rem', fontWeight: 400,
-          color: wl.listHeaderColor, letterSpacing: '0.04em',
-        }}>
-          {wl.coverTitle || 'Carta dei Vini'}
-        </div>
-
         <button onClick={onSettings} style={{
           display: 'flex', alignItems: 'center',
           background: 'none', border: 'none', cursor: 'pointer',
@@ -304,6 +297,7 @@ function WineListPage({ wl, onBack, onSettings }: {
           <Settings size={15} strokeWidth={1.5} />
         </button>
       </div>
+
 
       {/* Categories */}
       <div style={{ padding: '20px 24px 48px' }}>
@@ -317,7 +311,7 @@ function WineListPage({ wl, onBack, onSettings }: {
             {/* Category heading */}
             <div style={{ textAlign: 'center', marginBottom: 14 }}>
               <div style={{
-                letterSpacing: '0.25em', fontSize: '0.72rem',
+                letterSpacing: '0.25em', fontSize: `${wl.categorySize ?? 0.72}rem`,
                 textTransform: 'uppercase', color: wl.categoryColor,
                 fontWeight: 600, fontFamily: "'Cinzel', serif",
               }}>
@@ -331,13 +325,13 @@ function WineListPage({ wl, onBack, onSettings }: {
               <div key={item.id} style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                   <span style={{
-                    fontStyle: 'italic', fontSize: '0.96rem', fontWeight: 400,
+                    fontStyle: 'italic', fontSize: `${wl.wineNameSize ?? 0.96}rem`, fontWeight: 400,
                     color: wl.wineNameColor, whiteSpace: 'nowrap', flexShrink: 0,
                   }}>
                     {item.name}
                   </span>
                   {item.year && (
-                    <span style={{ fontSize: '0.68rem', color: wl.wineNameColor, opacity: 0.5, flexShrink: 0, marginLeft: 4 }}>
+                    <span style={{ fontSize: `${(wl.wineNameSize ?? 0.96) * 0.7}rem`, color: wl.wineNameColor, opacity: 0.5, flexShrink: 0, marginLeft: 4 }}>
                       {item.year}
                     </span>
                   )}
@@ -346,7 +340,7 @@ function WineListPage({ wl, onBack, onSettings }: {
                     marginBottom: 3, minWidth: 12,
                   }} />
                   <span style={{
-                    fontSize: '0.88rem', fontWeight: 600,
+                    fontSize: `${wl.priceSize ?? 0.88}rem`, fontWeight: 600,
                     color: wl.priceColor, whiteSpace: 'nowrap', flexShrink: 0,
                   }}>
                     {item.price}
@@ -354,7 +348,7 @@ function WineListPage({ wl, onBack, onSettings }: {
                 </div>
                 {item.description && (
                   <div style={{
-                    fontSize: '0.72rem', fontStyle: 'italic',
+                    fontSize: `${wl.descSize ?? 0.72}rem`, fontStyle: 'italic',
                     color: wl.descColor, marginTop: 2, paddingLeft: 2,
                     fontFamily: "'Lato', sans-serif",
                   }}>
@@ -448,7 +442,19 @@ function WineSettings({ wl, onClose, onSave }: {
   // image color picker state: which field is being picked
   const [pickerTarget, setPickerTarget] = useState<keyof WineListState | null>(null);
 
-  useEffect(() => { setLocal(JSON.parse(JSON.stringify(wl))); }, [wl]);
+  const isSavingRef  = useRef(false);
+  // Track the latest wl seen while saving so we can replay it afterwards
+  const pendingWlRef = useRef<WineListState | null>(null);
+
+  useEffect(() => {
+    if (isSavingRef.current) {
+      // Store the latest upstream state; we'll apply it once save finishes
+      pendingWlRef.current = wl;
+    } else {
+      pendingWlRef.current = null;
+      setLocal(JSON.parse(JSON.stringify(wl)));
+    }
+  }, [wl]);
 
   const handleAuth = async () => {
     setAuthErr('');
@@ -466,11 +472,25 @@ function WineSettings({ wl, onClose, onSave }: {
 
   const handleSave = async () => {
     setSaveState('saving');
+    isSavingRef.current = true;
     try {
       await onSave(local);
       setSaveState('success');
-      setTimeout(() => setSaveState('idle'), 2500);
+      setTimeout(() => {
+        isSavingRef.current = false;
+        // Replay any upstream wl update that arrived while we were saving
+        if (pendingWlRef.current) {
+          setLocal(JSON.parse(JSON.stringify(pendingWlRef.current)));
+          pendingWlRef.current = null;
+        }
+        setSaveState('idle');
+      }, 2500);
     } catch {
+      isSavingRef.current = false;
+      if (pendingWlRef.current) {
+        setLocal(JSON.parse(JSON.stringify(pendingWlRef.current)));
+        pendingWlRef.current = null;
+      }
       setSaveState('error');
       setTimeout(() => setSaveState('idle'), 3000);
     }
@@ -656,6 +676,29 @@ function WineSettings({ wl, onClose, onSave }: {
                 <ColorRow label="Nome vino"       value={local.wineNameColor}   onChange={setStr('wineNameColor')}   onImagePick={imgPick('wineNameColor')} />
                 <ColorRow label="Prezzo"          value={local.priceColor}      onChange={setStr('priceColor')}      onImagePick={imgPick('priceColor')} />
                 <ColorRow label="Descrizione"     value={local.descColor}       onChange={setStr('descColor')}       onImagePick={imgPick('descColor')} />
+              </Section>
+
+              {/* ── Dimensioni testo ──────────────────── */}
+              <Section title="Lista vini — dimensioni testo">
+                {([
+                  ['Categoria',  'categorySize', 0.5, 1.6] as const,
+                  ['Nome vino',  'wineNameSize',  0.6, 2.0] as const,
+                  ['Prezzo',     'priceSize',     0.6, 2.0] as const,
+                  ['Descrizione','descSize',      0.5, 1.4] as const,
+                ] as const).map(([label, key, min, max]) => (
+                  <div key={key}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'rgba(255,255,255,0.5)', marginBottom: 4 }}>
+                      <span>{label}</span>
+                      <span>{(local[key] ?? min).toFixed(2)} rem</span>
+                    </div>
+                    <input
+                      type="range" min={min} max={max} step={0.02}
+                      value={local[key] ?? min}
+                      onChange={e => set(l => ({ ...l, [key]: Number(e.target.value) }))}
+                      style={{ width: '100%', accentColor: accent }}
+                    />
+                  </div>
+                ))}
               </Section>
 
               {/* ── Font ──────────────────────────────── */}
