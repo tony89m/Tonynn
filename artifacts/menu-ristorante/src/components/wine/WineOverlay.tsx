@@ -435,6 +435,8 @@ function WineSettings({ wl, onClose, onSave }: {
   wl: WineListState; onClose: () => void;
   onSave: (updated: WineListState) => Promise<void>;
 }) {
+  const { setAdminPassword } = useStore();
+
   const [authed,    setAuthed]    = useState(false);
   const [pw,        setPw]        = useState('');
   const [authErr,   setAuthErr]   = useState('');
@@ -455,8 +457,10 @@ function WineSettings({ wl, onClose, onSave }: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
       });
-      if (r.ok) { setAuthed(true); }
-      else setAuthErr('Password errata');
+      if (r.ok) {
+        setAdminPassword(pw);   // registra la password nello store per saveWineListToServer
+        setAuthed(true);
+      } else setAuthErr('Password errata');
     } catch { setAuthErr('Errore di connessione'); }
   };
 
