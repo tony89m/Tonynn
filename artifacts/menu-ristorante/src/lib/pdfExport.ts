@@ -397,7 +397,8 @@ export function exportWinePdf(wineList: WineListState, settings: SettingsData): 
   openPrint(`
 <style>
   body { margin: 0; padding: 0; }
-  @media print { @page { margin: 0; } body { margin: 0; } }
+  @page { size: A4 portrait; margin: 0; }
+  @media print { html, body { margin: 0; padding: 0; } }
 </style>
 ${coverHtml}
 ${listHtml}

@@ -128,6 +128,85 @@ export interface FooterImage {
 }
 
 // ---------------------------------------------------------------------------
+// Cocktail & Bevande
+// ---------------------------------------------------------------------------
+
+export interface DrinkItem {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
+  visible: boolean;
+}
+
+export interface DrinkCategory {
+  id: string;
+  name: string;
+  items: DrinkItem[];
+}
+
+export interface BeveragesState {
+  categories: DrinkCategory[];
+  title: string;
+  bgColor: string;
+  accentColor: string;
+  titleColor: string;
+  categoryColor: string;
+  itemNameColor: string;
+  priceColor: string;
+  descColor: string;
+  logoUrl: string;
+  logoSize: number;
+  titleSize: number;
+  categorySize: number;
+  itemNameSize: number;
+  priceSize: number;
+  descSize: number;
+}
+
+export const defaultBeverages: BeveragesState = {
+  title: 'Cocktail & Bevande',
+  bgColor: '#0f1623',
+  accentColor: '#d4a843',
+  titleColor: '#f5ede0',
+  categoryColor: '#d4a843',
+  itemNameColor: '#f0e8dc',
+  priceColor: '#d4a843',
+  descColor: '#9a8470',
+  logoUrl: '',
+  logoSize: 80,
+  titleSize: 2.2,
+  categorySize: 0.72,
+  itemNameSize: 0.96,
+  priceSize: 0.9,
+  descSize: 0.75,
+  categories: [
+    {
+      id: 'bcat_cocktail', name: 'Cocktail Signature',
+      items: [
+        { id: 'bev1', name: 'Aperol Spritz',        description: 'Aperol, Prosecco, seltz, arancia',    price: '8€',  visible: true },
+        { id: 'bev2', name: 'Negroni',              description: 'Gin, Campari, vermouth rosso',         price: '10€', visible: true },
+        { id: 'bev3', name: 'Hugo',                 description: 'Sambuco, menta, Prosecco, seltz',      price: '8€',  visible: true },
+      ],
+    },
+    {
+      id: 'bcat_analcolici', name: 'Analcolici & Soft',
+      items: [
+        { id: 'bev4', name: 'Limonata della Casa', description: 'Limone fresco, menta, zucchero di canna', price: '5€', visible: true },
+        { id: 'bev5', name: 'San Pellegrino',       description: 'Bibita frizzante',                      price: '3€', visible: true },
+      ],
+    },
+    {
+      id: 'bcat_birre', name: 'Birre',
+      items: [
+        { id: 'bev6', name: 'Peroni Nastro Azzurro',       description: '33cl',  price: '4€', visible: true },
+        { id: 'bev7', name: 'Birra artigianale del mese',  description: '33cl',  price: '6€', visible: true },
+      ],
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 // Wine list
 // ---------------------------------------------------------------------------
 
@@ -313,6 +392,7 @@ export interface StoreState {
   layout: LayoutSettings;
   homePage: HomePageSettings;
   wineList: WineListState;
+  beverages: BeveragesState;
 }
 
 // ---------------------------------------------------------------------------
@@ -601,6 +681,9 @@ interface StoreContextType {
    * to the server. Avoids the stateRef timing race of updateWineList + saveToServer.
    */
   saveWineListToServer: (updated: WineListState) => Promise<void>;
+  updateBeverages: (updater: (prev: BeveragesState) => BeveragesState) => void;
+  /** Atomically update beverages in React state AND push to server. */
+  saveBeveragesToServer: (updated: BeveragesState) => Promise<void>;
   resetToDefaults: () => void;
   /** Call with the admin password on login; null on logout. */
   setAdminPassword: (pw: string | null) => void;
@@ -621,7 +704,8 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
   const ps = (parsed.settings ?? {}) as Record<string, unknown>;
   const pl = (parsed.layout ?? {}) as Record<string, unknown>;
   const result: StoreState = {
-    wineList: defaultWineList, // filled below after migrations
+    wineList: defaultWineList,   // filled below after migrations
+    beverages: { ...defaultBeverages, categories: defaultBeverages.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })) }, // filled below
     menu: {
       ...defaultMenu,
       ...pm,
@@ -759,13 +843,80 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
   if (((parsed._schemaVer as number) ?? 0) < 5) {
     const winesIdx = result.homePage.buttons.findIndex(b => b.targetPageId === 'wines');
     if (winesIdx >= 0) {
-      // Button exists — force visible on first upgrade
       result.homePage.buttons[winesIdx] = { ...result.homePage.buttons[winesIdx], visible: true };
     } else {
       const specialIdx = result.homePage.buttons.findIndex(b => b.targetPageId === 'special');
       const wineBtn: HomePageButton = { id: 'btn_wines', mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines', visible: true };
       if (specialIdx >= 0) result.homePage.buttons.splice(specialIdx + 1, 0, wineBtn);
       else result.homePage.buttons.push(wineBtn);
+    }
+  }
+
+  // ── Beverages hydration ─────────────────────────────────────────────────
+  result.beverages = (() => {
+    const pb = parsed.beverages;
+    if (!pb || typeof pb !== 'object') return { ...defaultBeverages, categories: defaultBeverages.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })) };
+    const raw = pb as Record<string, unknown>;
+    const cats: DrinkCategory[] = Array.isArray(raw.categories)
+      ? (raw.categories as unknown[])
+          .filter(c => c && typeof c === 'object')
+          .map(c => {
+            const cat = c as Record<string, unknown>;
+            return {
+              id:   typeof cat.id   === 'string' ? cat.id   : 'bcat_' + Math.random().toString(36).slice(2),
+              name: typeof cat.name === 'string' ? cat.name : 'Categoria',
+              items: Array.isArray(cat.items)
+                ? (cat.items as unknown[]).filter(it => it && typeof it === 'object').map(it => {
+                    const item = it as Record<string, unknown>;
+                    return {
+                      id:          typeof item.id          === 'string'  ? item.id          : 'bev_' + Math.random().toString(36).slice(2),
+                      name:        typeof item.name        === 'string'  ? item.name        : '',
+                      description: typeof item.description === 'string'  ? item.description : '',
+                      price:       typeof item.price       === 'string'  ? item.price       : '',
+                      visible:     typeof item.visible     === 'boolean' ? item.visible     : true,
+                    };
+                  })
+                : [],
+            };
+          })
+      : defaultBeverages.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) }));
+    const str  = (k: string) => typeof raw[k] === 'string' ? raw[k] as string : undefined;
+    const num  = (k: string) => typeof raw[k] === 'number' ? raw[k] as number : undefined;
+    return {
+      ...defaultBeverages,
+      categories:    cats.length > 0 ? cats : defaultBeverages.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })),
+      title:         str('title')         ?? defaultBeverages.title,
+      bgColor:       str('bgColor')       ?? defaultBeverages.bgColor,
+      accentColor:   str('accentColor')   ?? defaultBeverages.accentColor,
+      titleColor:    str('titleColor')    ?? defaultBeverages.titleColor,
+      categoryColor: str('categoryColor') ?? defaultBeverages.categoryColor,
+      itemNameColor: str('itemNameColor') ?? defaultBeverages.itemNameColor,
+      priceColor:    str('priceColor')    ?? defaultBeverages.priceColor,
+      descColor:     str('descColor')     ?? defaultBeverages.descColor,
+      logoUrl:       str('logoUrl')       ?? defaultBeverages.logoUrl,
+      logoSize:      num('logoSize')      ?? defaultBeverages.logoSize,
+      titleSize:     num('titleSize')     ?? defaultBeverages.titleSize,
+      categorySize:  num('categorySize')  ?? defaultBeverages.categorySize,
+      itemNameSize:  num('itemNameSize')  ?? defaultBeverages.itemNameSize,
+      priceSize:     num('priceSize')     ?? defaultBeverages.priceSize,
+      descSize:      num('descSize')      ?? defaultBeverages.descSize,
+    };
+  })();
+
+  // ── v5→v6: ensure btn_drinks is visible as "Cocktail & Bevande" ──────────
+  if (((parsed._schemaVer as number) ?? 0) < 6) {
+    const drinksIdx = result.homePage.buttons.findIndex(b => b.targetPageId === 'beverages');
+    if (drinksIdx >= 0) {
+      result.homePage.buttons[drinksIdx] = {
+        ...result.homePage.buttons[drinksIdx],
+        visible: true,
+        label: result.homePage.buttons[drinksIdx].label || 'Cocktail & Bevande',
+      };
+    } else {
+      const winesIdx = result.homePage.buttons.findIndex(b => b.targetPageId === 'wines');
+      const bevBtn: HomePageButton = { id: 'btn_drinks', mode: 'text', label: 'Cocktail & Bevande', imageUrl: '', imageHeight: 48, targetPageId: 'beverages', visible: true };
+      if (winesIdx >= 0) result.homePage.buttons.splice(winesIdx + 1, 0, bevBtn);
+      else result.homePage.buttons.push(bevBtn);
     }
   }
 
@@ -779,6 +930,7 @@ const defaultStoreState = (): StoreState => ({
   layout: defaultLayout,
   homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) },
   wineList: { ...defaultWineList, categories: defaultWineList.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })) },
+  beverages: { ...defaultBeverages, categories: defaultBeverages.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })) },
 });
 
 // ---------------------------------------------------------------------------
@@ -865,7 +1017,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // ── Persist to localStorage on every change (crash recovery / fast load) ──
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 5 }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 6 }));
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }
@@ -896,7 +1048,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resetToDefaults = useCallback(() => {
-    setState({ menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout, homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) }, wineList: { ...defaultWineList, categories: defaultWineList.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })) } });
+    setState({
+      menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout,
+      homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) },
+      wineList: { ...defaultWineList, categories: defaultWineList.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })) },
+      beverages: { ...defaultBeverages, categories: defaultBeverages.categories.map(c => ({ ...c, items: c.items.map(it => ({ ...it })) })) },
+    });
   }, []);
 
   /** Store the admin password so saveToServer can use it. */
@@ -918,7 +1075,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   /** Explicitly push current state to the server. Throws on failure. */
   const saveToServer = useCallback(async (): Promise<void> => {
-    await postToServer(JSON.stringify({ ...stateRef.current, _schemaVer: 5 }));
+    await postToServer(JSON.stringify({ ...stateRef.current, _schemaVer: 6 }));
   }, [postToServer]);
 
   /**
@@ -926,14 +1083,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
    * Uses the caller-supplied `updated` object so there is no stateRef timing dependency.
    */
   const saveWineListToServer = useCallback(async (updated: WineListState): Promise<void> => {
-    const merged = { ...stateRef.current, wineList: updated, _schemaVer: 5 };
+    const merged = { ...stateRef.current, wineList: updated, _schemaVer: 6 };
     await postToServer(JSON.stringify(merged));
-    // Update React state after successful save so UI stays in sync
     setState(prev => ({ ...prev, wineList: updated }));
   }, [postToServer]);
 
+  const updateBeverages = useCallback((updater: (prev: BeveragesState) => BeveragesState) => {
+    setState(prev => ({ ...prev, beverages: updater(prev.beverages) }));
+  }, []);
+
+  const saveBeveragesToServer = useCallback(async (updated: BeveragesState): Promise<void> => {
+    const merged = { ...stateRef.current, beverages: updated, _schemaVer: 6 };
+    await postToServer(JSON.stringify(merged));
+    setState(prev => ({ ...prev, beverages: updated }));
+  }, [postToServer]);
+
   return (
-    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, updateWineList, saveWineListToServer, resetToDefaults, setAdminPassword, saveToServer }}>
+    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, updateWineList, saveWineListToServer, updateBeverages, saveBeveragesToServer, resetToDefaults, setAdminPassword, saveToServer }}>
       {children}
     </StoreContext.Provider>
   );

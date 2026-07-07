@@ -1,0 +1,566 @@
+/**
+ * BeveragesOverlay — Cocktail & Bevande section
+ * Single-page scrollable view with inline settings (auth-gated, same pattern as WineOverlay).
+ */
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import {
+  X, Settings, Plus, Trash2, Eye, EyeOff,
+  ChevronUp, ChevronDown, Loader2, Check, Image as ImageIcon,
+} from 'lucide-react';
+import { useStore, BeveragesState, DrinkCategory, DrinkItem } from '../../lib/store';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+const genId = () => 'bev_' + Math.random().toString(36).slice(2, 10);
+const ADMIN_PW_VERIFY_URL = '/api/menu/verify';
+
+// ---------------------------------------------------------------------------
+// Shared mini-components (local)
+// ---------------------------------------------------------------------------
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+      <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.45)', width: 100, flexShrink: 0 }}>{label}</span>
+      <div style={{ flex: 1 }}>{children}</div>
+    </div>
+  );
+}
+
+function Slider({ label, value, min, max, step, display, onChange }: {
+  label: string; value: number; min: number; max: number;
+  step: number; display: string; onChange: (v: number) => void;
+}) {
+  return (
+    <div style={{ marginBottom: 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'rgba(255,255,255,0.45)', marginBottom: 4 }}>
+        <span>{label}</span><span>{display}</span>
+      </div>
+      <input type="range" min={min} max={max} step={step} value={value}
+        onChange={e => onChange(Number(e.target.value))}
+        style={{ width: '100%', accentColor: '#d4a843' }} />
+    </div>
+  );
+}
+
+function SectionBox({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+      <p style={{ fontSize: '0.7rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', marginBottom: 10 }}>{title}</p>
+      {children}
+    </div>
+  );
+}
+
+function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <Row label={label}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <input type="color" value={value} onChange={e => onChange(e.target.value)}
+          style={{ width: 30, height: 30, padding: 2, borderRadius: 6, border: 'none', cursor: 'pointer', background: 'transparent' }} />
+        <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.4)', fontFamily: 'monospace' }}>{value}</span>
+      </div>
+    </Row>
+  );
+}
+
+function TextInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+      style={{
+        width: '100%', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
+        borderRadius: 7, padding: '7px 10px', color: '#fff', fontSize: '0.82rem', outline: 'none',
+      }}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main overlay
+// ---------------------------------------------------------------------------
+export function BeveragesOverlay({ onClose }: { onClose: () => void }) {
+  const { state, saveBeveragesToServer } = useStore();
+
+  const [local, setLocal]             = useState<BeveragesState>(state.beverages);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // Race-condition guard (same pattern as WineOverlay)
+  const isSavingRef  = useRef(false);
+  const pendingRef   = useRef<BeveragesState | null>(null);
+
+  useEffect(() => {
+    if (isSavingRef.current) { pendingRef.current = state.beverages; return; }
+    setLocal(state.beverages);
+  }, [state.beverages]);
+
+  const handleSave = useCallback(async (updated: BeveragesState) => {
+    isSavingRef.current = true;
+    try { await saveBeveragesToServer(updated); }
+    finally {
+      isSavingRef.current = false;
+      if (pendingRef.current) { setLocal(pendingRef.current); pendingRef.current = null; }
+    }
+  }, [saveBeveragesToServer]);
+
+  const accent = local.accentColor;
+
+  return (
+    <div style={{ position: 'relative', width: '100%', height: '100%', background: local.bgColor, overflow: 'hidden' }}>
+
+      {/* ── Close button ── */}
+      <button
+        onClick={onClose}
+        style={{
+          position: 'absolute', top: 8, left: 10, zIndex: 50,
+          display: 'flex', alignItems: 'center', gap: 5,
+          padding: '4px 10px 4px 6px', borderRadius: 99,
+          border: `1px solid ${accent}38`, background: 'rgba(0,0,0,0.32)',
+          backdropFilter: 'blur(8px)', cursor: 'pointer',
+          color: accent, fontSize: '0.7rem', letterSpacing: '0.12em',
+        }}
+        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = `${accent}28`; }}
+        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.32)'; }}
+      >
+        <X size={11} strokeWidth={2} />
+        <span style={{ textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'var(--app-font-buttons, serif)' }}>Chiudi</span>
+      </button>
+
+      {/* ── Settings gear ── */}
+      <button
+        onClick={() => setShowSettings(true)}
+        style={{
+          position: 'absolute', top: 8, right: 10, zIndex: 50,
+          width: 30, height: 30, borderRadius: '50%',
+          border: `1px solid ${accent}38`, background: 'rgba(0,0,0,0.32)',
+          backdropFilter: 'blur(8px)', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: 'rgba(255,255,255,0.4)',
+        }}
+        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#fff'; }}
+        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.4)'; }}
+        aria-label="Impostazioni bevande"
+      >
+        <Settings size={13} />
+      </button>
+
+      {/* ── Scrollable content ── */}
+      <div style={{ width: '100%', height: '100%', overflowY: 'auto', paddingTop: '3rem', paddingBottom: '3rem' }}>
+        <BeveragesView bev={local} />
+      </div>
+
+      {/* ── Settings panel (slides over) ── */}
+      {showSettings && (
+        <BeveragesSettings
+          bev={local}
+          onChange={setLocal}
+          onSave={handleSave}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Public view
+// ---------------------------------------------------------------------------
+function BeveragesView({ bev }: { bev: BeveragesState }) {
+  const accent = bev.accentColor;
+
+  return (
+    <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 1.5rem' }}>
+      {/* Header */}
+      <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+        {bev.logoUrl && (
+          <div style={{ marginBottom: '1rem' }}>
+            <img src={bev.logoUrl} alt="logo"
+              style={{ width: bev.logoSize, height: bev.logoSize, objectFit: 'contain', margin: '0 auto', display: 'block' }} />
+          </div>
+        )}
+        <div style={{ width: 40, height: 1, background: accent, margin: '0 auto 1.2rem', opacity: 0.6 }} />
+        <h1 style={{
+          fontFamily: 'var(--app-font-title, serif)',
+          fontSize: `${bev.titleSize}rem`,
+          color: bev.titleColor,
+          fontWeight: 400,
+          letterSpacing: '0.08em',
+          margin: '0 0 1rem',
+          textTransform: 'uppercase',
+        }}>{bev.title}</h1>
+        <div style={{ width: 80, height: 1, background: accent, margin: '0 auto', opacity: 0.4 }} />
+      </div>
+
+      {/* Categories */}
+      {bev.categories.map(cat => {
+        const visible = cat.items.filter(i => i.visible);
+        if (!visible.length) return null;
+        return (
+          <div key={cat.id} style={{ marginBottom: '2rem' }}>
+            {/* Category heading */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '0.8rem' }}>
+              <div style={{ width: 18, height: 1, background: accent, opacity: 0.5 }} />
+              <h3 style={{
+                fontFamily: 'var(--app-font-heading, serif)',
+                fontSize: `${bev.categorySize}rem`,
+                color: bev.categoryColor,
+                letterSpacing: '0.25em',
+                textTransform: 'uppercase',
+                margin: 0,
+                fontWeight: 700,
+              }}>{cat.name}</h3>
+              <div style={{ flex: 1, height: 1, background: accent, opacity: 0.2 }} />
+            </div>
+
+            {/* Items */}
+            {visible.map(item => (
+              <div key={item.id} style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+                gap: 12, padding: '0.55rem 0',
+                borderBottom: `1px solid rgba(255,255,255,0.06)`,
+              }}>
+                <div style={{ flex: 1 }}>
+                  <span style={{ fontSize: `${bev.itemNameSize}rem`, color: bev.itemNameColor, fontWeight: 500 }}>{item.name}</span>
+                  {item.description && (
+                    <div style={{ fontSize: `${bev.descSize}rem`, color: bev.descColor, marginTop: 2, lineHeight: 1.45 }}>{item.description}</div>
+                  )}
+                </div>
+                {item.price && (
+                  <span style={{
+                    fontFamily: 'var(--app-font-prices, serif)',
+                    fontSize: `${bev.priceSize}rem`,
+                    color: bev.priceColor,
+                    whiteSpace: 'nowrap',
+                    fontWeight: 600,
+                    marginTop: 1,
+                  }}>{item.price}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Settings panel
+// ---------------------------------------------------------------------------
+function BeveragesSettings({
+  bev, onChange, onSave, onClose,
+}: {
+  bev: BeveragesState;
+  onChange: (b: BeveragesState) => void;
+  onSave: (b: BeveragesState) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { setAdminPassword } = useStore();
+  const [authed,    setAuthed]    = useState(false);
+  const [pw,        setPw]        = useState('');
+  const [authErr,   setAuthErr]   = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
+  const [openCat,   setOpenCat]   = useState<string | null>(null);
+
+  // Logo upload
+  const logoInputId = 'bev-logo-input';
+  const handleLogoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => onChange({ ...bev, logoUrl: ev.target?.result as string });
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthLoading(true); setAuthErr('');
+    try {
+      const r = await fetch(ADMIN_PW_VERIFY_URL, { method: 'POST', headers: { 'X-Admin-Password': pw } });
+      if (r.ok) { setAdminPassword(pw); setAuthed(true); }
+      else setAuthErr('Password errata. Riprova.');
+    } catch { setAuthErr('Errore di connessione.'); }
+    finally { setAuthLoading(false); }
+  };
+
+  const handleSave = async () => {
+    setSaveState('saving');
+    try { await onSave(bev); setSaveState('success'); setTimeout(() => setSaveState('idle'), 2500); }
+    catch { setSaveState('error'); setTimeout(() => setSaveState('idle'), 3000); }
+  };
+
+  const set = <K extends keyof BeveragesState>(k: K, v: BeveragesState[K]) => onChange({ ...bev, [k]: v });
+
+  // Category CRUD
+  const addCat = () => {
+    const id = 'bcat_' + genId();
+    onChange({ ...bev, categories: [...bev.categories, { id, name: 'Nuova categoria', items: [] }] });
+    setOpenCat(id);
+  };
+  const delCat = (id: string) => onChange({ ...bev, categories: bev.categories.filter(c => c.id !== id) });
+  const renameCat = (id: string, name: string) =>
+    onChange({ ...bev, categories: bev.categories.map(c => c.id === id ? { ...c, name } : c) });
+  const moveCat = (idx: number, delta: -1 | 1) => {
+    const arr = [...bev.categories];
+    const t = idx + delta;
+    if (t < 0 || t >= arr.length) return;
+    [arr[idx], arr[t]] = [arr[t], arr[idx]];
+    onChange({ ...bev, categories: arr });
+  };
+
+  // Item CRUD
+  const addItem = (catId: string) => {
+    const newItem: DrinkItem = { id: genId(), name: 'Nuovo elemento', description: '', price: '', visible: true };
+    onChange({ ...bev, categories: bev.categories.map(c => c.id === catId ? { ...c, items: [...c.items, newItem] } : c) });
+  };
+  const delItem = (catId: string, itemId: string) =>
+    onChange({ ...bev, categories: bev.categories.map(c => c.id === catId ? { ...c, items: c.items.filter(i => i.id !== itemId) } : c) });
+  const editItem = (catId: string, item: DrinkItem) =>
+    onChange({ ...bev, categories: bev.categories.map(c => c.id === catId ? { ...c, items: c.items.map(i => i.id === item.id ? item : i) } : c) });
+  const moveItem = (catId: string, idx: number, delta: -1 | 1) => {
+    const cat = bev.categories.find(c => c.id === catId);
+    if (!cat) return;
+    const arr = [...cat.items];
+    const t = idx + delta;
+    if (t < 0 || t >= arr.length) return;
+    [arr[idx], arr[t]] = [arr[t], arr[idx]];
+    onChange({ ...bev, categories: bev.categories.map(c => c.id === catId ? { ...c, items: arr } : c) });
+  };
+
+  const panelBg    = '#111827';
+  const border     = 'rgba(255,255,255,0.09)';
+  const accent     = bev.accentColor;
+  const inputStyle: React.CSSProperties = {
+    width: '100%', background: 'rgba(255,255,255,0.07)', border: `1px solid ${border}`,
+    borderRadius: 6, padding: '6px 9px', color: '#fff', fontSize: '0.8rem', outline: 'none',
+  };
+
+  return (
+    <div
+      style={{
+        position: 'absolute', inset: 0, zIndex: 100,
+        display: 'flex', justifyContent: 'flex-end',
+        background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)',
+      }}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div style={{
+        width: '100%', maxWidth: 440, height: '100%', background: panelBg,
+        borderLeft: `1px solid ${border}`, display: 'flex', flexDirection: 'column',
+        fontFamily: 'Inter, sans-serif',
+      }}>
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px', borderBottom: `1px solid ${border}`, flexShrink: 0 }}>
+          <span style={{ fontWeight: 600, color: '#fff', fontSize: '0.95rem' }}>Impostazioni Bevande</span>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.4)', padding: 4 }}>
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '20px 20px 0' }}>
+          {!authed ? (
+            /* ── Auth form ── */
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', padding: '2rem 1rem' }}>
+              <div style={{ marginBottom: 24, padding: 16, borderRadius: '50%', background: 'rgba(255,255,255,0.05)' }}>
+                <Settings size={36} color="rgba(255,255,255,0.3)" />
+              </div>
+              <p style={{ color: '#fff', fontSize: '1.2rem', fontWeight: 500, marginBottom: 6 }}>Area Riservata</p>
+              <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.82rem', textAlign: 'center', marginBottom: 28 }}>Inserisci la password per modificare la carta bevande</p>
+              <form onSubmit={handleAuth} style={{ width: '100%', maxWidth: 300, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Password"
+                  style={{ ...inputStyle, padding: '10px 14px', fontSize: '0.9rem', borderColor: authErr ? '#ef4444' : border }}
+                  autoFocus />
+                {authErr && <p style={{ color: '#f87171', fontSize: '0.75rem', margin: 0 }}>{authErr}</p>}
+                <button type="submit" disabled={authLoading}
+                  style={{ padding: '10px', borderRadius: 8, background: accent, color: '#000', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '0.88rem', opacity: authLoading ? 0.6 : 1 }}>
+                  {authLoading ? 'Verifica…' : 'Accedi'}
+                </button>
+              </form>
+            </div>
+          ) : (
+            /* ── Settings content ── */
+            <div style={{ paddingBottom: 24 }}>
+
+              {/* Titolo */}
+              <SectionBox title="Titolo">
+                <Row label="Testo titolo">
+                  <TextInput value={bev.title} onChange={v => set('title', v)} placeholder="es. Cocktail & Bevande" />
+                </Row>
+              </SectionBox>
+
+              {/* Logo */}
+              <SectionBox title="Logo">
+                {bev.logoUrl ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                    <img src={bev.logoUrl} alt="logo" style={{ width: 50, height: 50, objectFit: 'contain', borderRadius: 6, background: 'rgba(255,255,255,0.06)' }} />
+                    <div style={{ flex: 1 }}>
+                      <label htmlFor={logoInputId}
+                        style={{ display: 'block', textAlign: 'center', padding: '5px 0', marginBottom: 4, borderRadius: 6, background: 'rgba(255,255,255,0.07)', border: `1px solid ${border}`, color: 'rgba(255,255,255,0.7)', cursor: 'pointer', fontSize: '0.72rem' }}>
+                        Cambia logo
+                      </label>
+                      <button onClick={() => set('logoUrl', '')}
+                        style={{ display: 'block', width: '100%', padding: '5px 0', borderRadius: 6, background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', color: '#f87171', cursor: 'pointer', fontSize: '0.72rem' }}>
+                        Rimuovi
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <label htmlFor={logoInputId}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', padding: '10px 0', border: `1px dashed ${border}`, borderRadius: 8, color: 'rgba(255,255,255,0.35)', cursor: 'pointer', fontSize: '0.75rem', marginBottom: 10 }}>
+                    <ImageIcon size={14} /> Aggiungi logo
+                  </label>
+                )}
+                <input id={logoInputId} type="file" accept="image/*" onChange={handleLogoFile} style={{ display: 'none' }} />
+                {bev.logoUrl && (
+                  <Slider label="Dimensione logo" value={bev.logoSize} min={30} max={180} step={4}
+                    display={`${bev.logoSize}px`} onChange={v => set('logoSize', v)} />
+                )}
+              </SectionBox>
+
+              {/* Aspetto */}
+              <SectionBox title="Sfondo & Accento">
+                <ColorRow label="Sfondo"   value={bev.bgColor}     onChange={v => set('bgColor', v)} />
+                <ColorRow label="Accento"  value={bev.accentColor} onChange={v => set('accentColor', v)} />
+                <ColorRow label="Titolo"   value={bev.titleColor}  onChange={v => set('titleColor', v)} />
+              </SectionBox>
+
+              {/* Colori lista */}
+              <SectionBox title="Colori lista">
+                <ColorRow label="Categoria" value={bev.categoryColor} onChange={v => set('categoryColor', v)} />
+                <ColorRow label="Nome"       value={bev.itemNameColor} onChange={v => set('itemNameColor', v)} />
+                <ColorRow label="Prezzo"     value={bev.priceColor}    onChange={v => set('priceColor', v)} />
+                <ColorRow label="Desc."      value={bev.descColor}     onChange={v => set('descColor', v)} />
+              </SectionBox>
+
+              {/* Dimensioni */}
+              <SectionBox title="Dimensioni testo">
+                <Slider label="Titolo"     value={bev.titleSize}    min={1.0} max={4.0} step={0.1}  display={`${bev.titleSize.toFixed(1)}rem`}    onChange={v => set('titleSize', v)} />
+                <Slider label="Categoria"  value={bev.categorySize} min={0.5} max={1.6} step={0.02} display={`${bev.categorySize.toFixed(2)}rem`}  onChange={v => set('categorySize', v)} />
+                <Slider label="Nome"       value={bev.itemNameSize} min={0.6} max={2.0} step={0.02} display={`${bev.itemNameSize.toFixed(2)}rem`}  onChange={v => set('itemNameSize', v)} />
+                <Slider label="Prezzo"     value={bev.priceSize}    min={0.6} max={2.0} step={0.02} display={`${bev.priceSize.toFixed(2)}rem`}     onChange={v => set('priceSize', v)} />
+                <Slider label="Desc."      value={bev.descSize}     min={0.5} max={1.4} step={0.02} display={`${bev.descSize.toFixed(2)}rem`}      onChange={v => set('descSize', v)} />
+              </SectionBox>
+
+              {/* ── CATEGORIE E BEVANDE ── */}
+              <SectionBox title="Categorie & Bevande">
+                {bev.categories.map((cat, catIdx) => (
+                  <div key={cat.id} style={{ marginBottom: 10, borderRadius: 8, border: `1px solid ${border}`, background: 'rgba(255,255,255,0.03)', overflow: 'hidden' }}>
+                    {/* Category header row */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px', background: 'rgba(255,255,255,0.04)', borderBottom: openCat === cat.id ? `1px solid ${border}` : 'none' }}>
+                      <button onClick={() => setOpenCat(openCat === cat.id ? null : cat.id)}
+                        style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', color: '#fff', fontSize: '0.82rem', fontWeight: 500, padding: 0 }}>
+                        {cat.name} <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.7rem' }}>({cat.items.length})</span>
+                      </button>
+                      <button onClick={() => moveCat(catIdx, -1)} disabled={catIdx === 0}
+                        style={{ padding: 3, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.35)', opacity: catIdx === 0 ? 0.2 : 1 }}>
+                        <ChevronUp size={13} />
+                      </button>
+                      <button onClick={() => moveCat(catIdx, 1)} disabled={catIdx === bev.categories.length - 1}
+                        style={{ padding: 3, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.35)', opacity: catIdx === bev.categories.length - 1 ? 0.2 : 1 }}>
+                        <ChevronDown size={13} />
+                      </button>
+                      <button onClick={() => delCat(cat.id)}
+                        style={{ padding: 3, background: 'none', border: 'none', cursor: 'pointer', color: '#f87171' }}>
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+
+                    {/* Expanded category content */}
+                    {openCat === cat.id && (
+                      <div style={{ padding: '10px 10px 6px' }}>
+                        {/* Rename */}
+                        <div style={{ marginBottom: 10 }}>
+                          <TextInput value={cat.name} onChange={v => renameCat(cat.id, v)} placeholder="Nome categoria" />
+                        </div>
+
+                        {/* Items */}
+                        {cat.items.map((item, itemIdx) => (
+                          <div key={item.id} style={{ marginBottom: 8, padding: '8px 10px', borderRadius: 7, background: 'rgba(255,255,255,0.04)', border: `1px solid ${border}` }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 6 }}>
+                              <span style={{ flex: 1, color: 'rgba(255,255,255,0.45)', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.15em' }}>
+                                {item.visible ? 'Visibile' : <span style={{ color: '#f87171' }}>Nascosto</span>}
+                              </span>
+                              <button onClick={() => moveItem(cat.id, itemIdx, -1)} disabled={itemIdx === 0}
+                                style={{ padding: 2, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.3)', opacity: itemIdx === 0 ? 0.2 : 1 }}>
+                                <ChevronUp size={11} />
+                              </button>
+                              <button onClick={() => moveItem(cat.id, itemIdx, 1)} disabled={itemIdx === cat.items.length - 1}
+                                style={{ padding: 2, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.3)', opacity: itemIdx === cat.items.length - 1 ? 0.2 : 1 }}>
+                                <ChevronDown size={11} />
+                              </button>
+                              <button onClick={() => editItem(cat.id, { ...item, visible: !item.visible })}
+                                style={{ padding: 2, background: 'none', border: 'none', cursor: 'pointer', color: item.visible ? 'rgba(255,255,255,0.4)' : '#f87171' }}>
+                                {item.visible ? <Eye size={13} /> : <EyeOff size={13} />}
+                              </button>
+                              <button onClick={() => delItem(cat.id, item.id)}
+                                style={{ padding: 2, background: 'none', border: 'none', cursor: 'pointer', color: '#f87171' }}>
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                              <input type="text" value={item.name} placeholder="Nome"
+                                onChange={e => editItem(cat.id, { ...item, name: e.target.value })}
+                                style={{ ...inputStyle, fontWeight: 500 }} />
+                              <input type="text" value={item.description} placeholder="Descrizione (opzionale)"
+                                onChange={e => editItem(cat.id, { ...item, description: e.target.value })}
+                                style={{ ...inputStyle, fontSize: '0.75rem', color: 'rgba(255,255,255,0.65)' }} />
+                              <input type="text" value={item.price} placeholder="Prezzo es. 8€"
+                                onChange={e => editItem(cat.id, { ...item, price: e.target.value })}
+                                style={{ ...inputStyle, width: '50%' }} />
+                            </div>
+                          </div>
+                        ))}
+
+                        {/* Add item */}
+                        <button onClick={() => addItem(cat.id)}
+                          style={{ width: '100%', padding: '7px 0', borderRadius: 7, border: `1px dashed ${border}`, background: 'none', color: 'rgba(255,255,255,0.35)', cursor: 'pointer', fontSize: '0.78rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                          <Plus size={12} /> Aggiungi bevanda
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+
+                {/* Add category */}
+                <button onClick={addCat}
+                  style={{ width: '100%', padding: '9px 0', borderRadius: 8, border: `1px dashed ${border}`, background: 'none', color: 'rgba(255,255,255,0.35)', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 4 }}>
+                  <Plus size={14} /> Aggiungi categoria
+                </button>
+              </SectionBox>
+            </div>
+          )}
+        </div>
+
+        {/* Save footer */}
+        {authed && (
+          <div style={{ flexShrink: 0, padding: '12px 20px', borderTop: `1px solid ${border}`, background: panelBg }}>
+            <button
+              onClick={handleSave}
+              disabled={saveState === 'saving'}
+              style={{
+                width: '100%', padding: '11px', borderRadius: 8,
+                fontWeight: 600, fontSize: '0.88rem', letterSpacing: '0.05em',
+                cursor: saveState === 'saving' ? 'not-allowed' : 'pointer',
+                opacity: saveState === 'saving' ? 0.6 : 1, border: 'none',
+                background: saveState === 'success' ? 'rgba(74,222,128,0.15)'
+                          : saveState === 'error'   ? 'rgba(248,113,113,0.15)'
+                          : accent,
+                color:   saveState === 'success' ? '#4ade80'
+                       : saveState === 'error'   ? '#f87171'
+                       : '#000',
+              }}
+            >
+              {saveState === 'saving'  ? <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Loader2 size={14} className="animate-spin" /> Salvataggio…</span>
+              : saveState === 'success' ? '✓ Salvato'
+              : saveState === 'error'   ? '✗ Errore, riprova'
+              : 'Salva modifiche'}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -5,11 +5,13 @@ import React from 'react';
  * - navigateTo(pageIndex): move to a main page by index
  * - openSpecial(): open the Special menu overlay
  * - openWines(): open the Wine list overlay
+ * - openBeverages(): open the Cocktail & Bevande overlay
  */
 export interface NavigationContextValue {
   navigateTo: (page: number) => void;
   openSpecial: () => void;
   openWines: () => void;
+  openBeverages: () => void;
 }
 
 export const NavigationContext = React.createContext<NavigationContextValue | null>(null);
@@ -30,6 +32,12 @@ export function useOpenSpecial(): () => void {
 export function useOpenWines(): () => void {
   const ctx = React.useContext(NavigationContext);
   return ctx?.openWines ?? (() => {});
+}
+
+/** Returns the openBeverages function, or a no-op if not inside the provider. */
+export function useOpenBeverages(): () => void {
+  const ctx = React.useContext(NavigationContext);
+  return ctx?.openBeverages ?? (() => {});
 }
 
 /**

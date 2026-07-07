@@ -3,7 +3,7 @@ import { useStore, FooterImage, LayoutSettings } from '../lib/store';
 import { ALLERGENS } from '../lib/allergens';
 import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 import { PageScrollContext } from '../lib/pageScrollContext';
-import { useNavigateTo, useOpenSpecial, useOpenWines, resolveTargetPage } from '../lib/navigationContext';
+import { useNavigateTo, useOpenSpecial, useOpenWines, useOpenBeverages, resolveTargetPage } from '../lib/navigationContext';
 import { TriangleLogo } from './TriangleLogo';
 import { MenuListItem, MenuSectionHeading } from './MenuElements';
 
@@ -85,9 +85,10 @@ function usePageRootRef() {
 export function PageHome() {
   const { state } = useStore();
   const { settings, homePage } = state;
-  const navigateTo = useNavigateTo();
-  const openSpecial = useOpenSpecial();
-  const openWines   = useOpenWines();
+  const navigateTo     = useNavigateTo();
+  const openSpecial    = useOpenSpecial();
+  const openWines      = useOpenWines();
+  const openBeverages  = useOpenBeverages();
   const accent = settings.accentColor;
   const rootRef = usePageRootRef();
 
@@ -144,10 +145,11 @@ export function PageHome() {
           style={{ gap: '1rem', maxWidth: '22rem', alignItems: hAlign }}
         >
           {visibleButtons.map(btn => {
-            const isSpecial = btn.targetPageId === 'special';
-            const isWines   = btn.targetPageId === 'wines';
-            const targetIdx = resolveTargetPage(btn.targetPageId, true);
-            const available = isSpecial || isWines || targetIdx >= 0;
+            const isSpecial    = btn.targetPageId === 'special';
+            const isWines      = btn.targetPageId === 'wines';
+            const isBeverages  = btn.targetPageId === 'beverages';
+            const targetIdx    = resolveTargetPage(btn.targetPageId, true);
+            const available    = isSpecial || isWines || isBeverages || targetIdx >= 0;
             const isImageMode = btn.mode === 'image' && btn.imageUrl;
             const basePadV = 1    * btnSize;
             const basePadH = 2.5  * btnSize;
@@ -155,8 +157,9 @@ export function PageHome() {
               <button
                 key={btn.id}
                 onClick={() => {
-                  if (isSpecial) openSpecial();
-                  else if (isWines) openWines();
+                  if (isSpecial)   openSpecial();
+                  else if (isWines)     openWines();
+                  else if (isBeverages) openBeverages();
                   else if (targetIdx >= 0) navigateTo(targetIdx);
                 }}
                 disabled={!available}
