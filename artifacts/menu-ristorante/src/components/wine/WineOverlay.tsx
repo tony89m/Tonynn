@@ -205,17 +205,6 @@ function WineCover({ wl, onOpen, onSettings }: {
         </div>
       )}
 
-      {/* Top label (hidden when empty) */}
-      {wl.coverLabel && (
-        <div style={{
-          letterSpacing: '0.3em', fontSize: '0.65rem',
-          color: wl.coverLabelColor, opacity: 0.9, marginBottom: 10,
-          textTransform: 'uppercase',
-        }}>
-          {wl.coverLabel}
-        </div>
-      )}
-
       <Divider color={wl.accentColor} style={{ maxWidth: 220, marginBottom: 28 }} />
 
       {/* Wine illustration */}
@@ -288,6 +277,15 @@ function WineListPage({ wl, onBack, onSettings }: {
           <ChevronRight size={12} style={{ transform: 'rotate(180deg)' }} />
           Copertina
         </button>
+
+        <div style={{
+          fontStyle: 'italic', fontSize: '1.05rem', fontWeight: 400,
+          color: wl.listHeaderColor, letterSpacing: '0.04em',
+          position: 'absolute', left: '50%', transform: 'translateX(-50%)',
+          pointerEvents: 'none',
+        }}>
+          {wl.coverTitle || 'Carta dei Vini'}
+        </div>
 
         <button onClick={onSettings} style={{
           display: 'flex', alignItems: 'center',
@@ -437,7 +435,6 @@ function WineSettings({ wl, onClose, onSave }: {
   const [local,     setLocal]     = useState<WineListState>(() => JSON.parse(JSON.stringify(wl)));
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [openCat,   setOpenCat]   = useState<string | null>(null);
-  const logoInputRef              = useRef<HTMLInputElement>(null);
 
   // image color picker state: which field is being picked
   const [pickerTarget, setPickerTarget] = useState<keyof WineListState | null>(null);
@@ -501,13 +498,17 @@ function WineSettings({ wl, onClose, onSave }: {
     set(l => ({ ...l, [k]: v }));
   const imgPick = (k: keyof WineListState) => () => setPickerTarget(k);
 
-  // Logo upload
+  // Logo upload — use id/htmlFor to avoid ref.click() which breaks on iOS
+  const logoInputId = 'wine-logo-input';
   const handleLogoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = ev => set(l => ({ ...l, coverLogoUrl: ev.target?.result as string }));
+    reader.onload = ev => {
+      set(l => ({ ...l, coverLogoUrl: ev.target?.result as string }));
+    };
     reader.readAsDataURL(file);
+    e.target.value = '';   // allow re-selecting same file
   };
 
   // Categories & wines helpers
@@ -598,15 +599,6 @@ function WineSettings({ wl, onClose, onSave }: {
                     style={inputSt}
                   />
                 </div>
-                <div>
-                  <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.45)', marginBottom: 4 }}>Etichetta in alto (lascia vuoto per nasconderla)</div>
-                  <input
-                    value={local.coverLabel}
-                    onChange={e => setStr('coverLabel')(e.target.value)}
-                    placeholder="es. Ristorante, Cantina…"
-                    style={inputSt}
-                  />
-                </div>
               </Section>
 
               {/* ── Logo copertina ─────────────────────── */}
@@ -617,11 +609,10 @@ function WineSettings({ wl, onClose, onSave }: {
                       <img src={local.coverLogoUrl} alt="Logo"
                         style={{ width: 56, height: 56, objectFit: 'contain', borderRadius: 6, background: 'rgba(255,255,255,0.07)' }} />
                       <div style={{ flex: 1 }}>
-                        <button
-                          onClick={() => logoInputRef.current?.click()}
-                          style={{ display: 'block', width: '100%', padding: '5px 0', marginBottom: 4, borderRadius: 6, background: 'rgba(255,255,255,0.08)', border: `1px solid ${border}`, color: panelText, cursor: 'pointer', fontSize: '0.72rem' }}>
+                        <label htmlFor={logoInputId}
+                          style={{ display: 'block', width: '100%', padding: '5px 0', marginBottom: 4, borderRadius: 6, background: 'rgba(255,255,255,0.08)', border: `1px solid ${border}`, color: panelText, cursor: 'pointer', fontSize: '0.72rem', textAlign: 'center' }}>
                           Cambia logo
-                        </button>
+                        </label>
                         <button
                           onClick={() => set(l => ({ ...l, coverLogoUrl: '' }))}
                           style={{ display: 'block', width: '100%', padding: '5px 0', borderRadius: 6, background: 'rgba(248,113,113,0.08)', border: `1px solid rgba(248,113,113,0.25)`, color: '#f87171', cursor: 'pointer', fontSize: '0.72rem' }}>
@@ -630,8 +621,7 @@ function WineSettings({ wl, onClose, onSave }: {
                       </div>
                     </div>
                   ) : (
-                    <button
-                      onClick={() => logoInputRef.current?.click()}
+                    <label htmlFor={logoInputId}
                       style={{
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                         width: '100%', padding: '12px 0',
@@ -640,9 +630,9 @@ function WineSettings({ wl, onClose, onSave }: {
                         color: 'rgba(255,255,255,0.45)', cursor: 'pointer', fontSize: '0.75rem',
                       }}>
                       <ImageIcon size={14} /> Aggiungi logo
-                    </button>
+                    </label>
                   )}
-                  <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoFile} style={{ display: 'none' }} />
+                  <input id={logoInputId} type="file" accept="image/*" onChange={handleLogoFile} style={{ display: 'none' }} />
 
                   {local.coverLogoUrl && (
                     <div>
@@ -664,7 +654,6 @@ function WineSettings({ wl, onClose, onSave }: {
               <Section title="Copertina — colori">
                 <ColorRow label="Sfondo"         value={local.coverBgColor}    onChange={setStr('coverBgColor')}    onImagePick={imgPick('coverBgColor')} />
                 <ColorRow label="Titolo"          value={local.coverTitleColor} onChange={setStr('coverTitleColor')} onImagePick={imgPick('coverTitleColor')} />
-                <ColorRow label="Etichetta"       value={local.coverLabelColor} onChange={setStr('coverLabelColor')} onImagePick={imgPick('coverLabelColor')} />
                 <ColorRow label="Decorazioni"     value={local.accentColor}     onChange={setStr('accentColor')}     onImagePick={imgPick('accentColor')} />
               </Section>
 

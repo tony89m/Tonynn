@@ -82,6 +82,14 @@ export interface HomePageSettings {
   logoSize: number;           // px 48–300, default 120
   bgImage: { url: string; opacity: number };
   buttons: HomePageButton[];
+  /** Font-size & padding scale factor: 0.7–2.0, default 1.0 */
+  buttonSize: number;
+  /** Hex override for button border+text; empty string = use accent colour */
+  buttonColor: string;
+  /** Horizontal alignment of the buttons group: left / center / right */
+  buttonsHAlign: 'flex-start' | 'center' | 'flex-end';
+  /** Vertical alignment of the buttons group inside the page */
+  buttonsVAlign: 'flex-start' | 'center' | 'flex-end';
 }
 
 export const defaultHomePage: HomePageSettings = {
@@ -89,6 +97,10 @@ export const defaultHomePage: HomePageSettings = {
   showLogo: true,
   logoSize: 120,
   bgImage: { url: '', opacity: 25 },
+  buttonSize: 1,
+  buttonColor: '',
+  buttonsHAlign: 'center',
+  buttonsVAlign: 'center',
   buttons: [
     { id: 'btn_menu',    mode: 'text', label: 'Menù',          imageUrl: '', imageHeight: 48, targetPageId: 'cover',     visible: true },
     { id: 'btn_special', mode: 'text', label: 'Special',       imageUrl: '', imageHeight: 48, targetPageId: 'special',   visible: true },
@@ -542,11 +554,20 @@ function safeHomePage(raw: unknown): HomePageSettings {
   if (raw === null || typeof raw !== 'object') return { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) };
   const r = raw as Record<string, unknown>;
   const bgImage = (r.bgImage && typeof r.bgImage === 'object') ? r.bgImage as Record<string, unknown> : {};
+  const safeHAlign = (v: unknown): HomePageSettings['buttonsHAlign'] =>
+    v === 'flex-start' || v === 'flex-end' ? v : 'center';
+  const safeVAlign = (v: unknown): HomePageSettings['buttonsVAlign'] =>
+    v === 'flex-start' || v === 'flex-end' ? v : 'center';
   return {
     enabled:   typeof r.enabled   === 'boolean' ? r.enabled   : defaultHomePage.enabled,
     showLogo:  typeof r.showLogo  === 'boolean' ? r.showLogo  : defaultHomePage.showLogo,
     logoSize:  (typeof r.logoSize === 'number' && Number.isFinite(r.logoSize))
                  ? Math.min(300, Math.max(48, r.logoSize)) : defaultHomePage.logoSize,
+    buttonSize:    (typeof r.buttonSize === 'number' && Number.isFinite(r.buttonSize))
+                     ? Math.min(2, Math.max(0.7, r.buttonSize)) : defaultHomePage.buttonSize,
+    buttonColor:   typeof r.buttonColor === 'string' ? r.buttonColor : defaultHomePage.buttonColor,
+    buttonsHAlign: safeHAlign(r.buttonsHAlign),
+    buttonsVAlign: safeVAlign(r.buttonsVAlign),
     bgImage: {
       url:     typeof bgImage.url     === 'string' ? bgImage.url     : '',
       opacity: typeof bgImage.opacity === 'number' ? Math.min(100, Math.max(0, bgImage.opacity)) : 25,

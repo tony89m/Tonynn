@@ -93,15 +93,29 @@ export function PageHome() {
 
   const visibleButtons = homePage.buttons.filter(b => b.visible);
 
+  const btnColor   = homePage.buttonColor || accent;
+  const btnSize    = homePage.buttonSize  ?? 1;
+  const hAlign     = homePage.buttonsHAlign ?? 'center';
+  const vAlign     = homePage.buttonsVAlign ?? 'center';
+
+  // Map our align value to CSS justify-content for the page wrapper
+  const justifyMap: Record<string, string> = {
+    'flex-start': 'flex-start',
+    'center':     'center',
+    'flex-end':   'flex-end',
+  };
+
   return (
     <div
       ref={rootRef}
-      className="w-full h-full flex flex-col items-center justify-center relative overflow-y-auto"
+      className="w-full h-full flex flex-col relative overflow-y-auto"
       style={{
         paddingTop:    '3rem',
         paddingBottom: '3rem',
         paddingLeft:   '2rem',
         paddingRight:  '2rem',
+        alignItems:    hAlign,
+        justifyContent: justifyMap[vAlign] ?? 'center',
       }}
     >
       {/* Logo */}
@@ -126,8 +140,8 @@ export function PageHome() {
       {/* Navigation buttons */}
       {visibleButtons.length > 0 && (
         <div
-          className="flex flex-col items-center w-full"
-          style={{ gap: '1rem', maxWidth: '22rem' }}
+          className="flex flex-col w-full"
+          style={{ gap: '1rem', maxWidth: '22rem', alignItems: hAlign }}
         >
           {visibleButtons.map(btn => {
             const isSpecial = btn.targetPageId === 'special';
@@ -135,6 +149,8 @@ export function PageHome() {
             const targetIdx = resolveTargetPage(btn.targetPageId, true);
             const available = isSpecial || isWines || targetIdx >= 0;
             const isImageMode = btn.mode === 'image' && btn.imageUrl;
+            const basePadV = 1    * btnSize;
+            const basePadH = 2.5  * btnSize;
             return (
               <button
                 key={btn.id}
@@ -146,20 +162,22 @@ export function PageHome() {
                 disabled={!available}
                 className="w-full transition-all duration-300 flex items-center justify-center"
                 style={{
-                  padding:    isImageMode ? '0.6rem 2rem' : '1rem 2.5rem',
-                  border:     `1px solid rgba(var(--color-accent-rgb,212,168,67),${available ? 0.55 : 0.2})`,
+                  padding:    isImageMode
+                    ? `${0.6 * btnSize}rem ${2 * btnSize}rem`
+                    : `${basePadV}rem ${basePadH}rem`,
+                  border:     `1px solid ${btnColor}${available ? '8C' : '33'}`,
                   background: 'transparent',
                   cursor:     available ? 'pointer' : 'default',
                   opacity:    available ? 1 : 0.45,
                   ...(isImageMode ? {} : {
-                    color:         available ? accent : 'rgba(255,255,255,0.25)',
+                    color:         available ? btnColor : 'rgba(255,255,255,0.25)',
                     letterSpacing: '0.22em',
-                    fontSize:      '0.82rem',
+                    fontSize:      `${0.82 * btnSize}rem`,
                   }),
                 }}
                 onMouseEnter={e => {
                   if (available) {
-                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.1)';
+                    (e.currentTarget as HTMLButtonElement).style.background = `${btnColor}1A`;
                     if (!isImageMode) (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.28em';
                   }
                 }}

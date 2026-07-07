@@ -1583,6 +1583,68 @@ function TabIngresso() {
             <input ref={bgFileRef} type="file" accept="image/*" className="hidden" onChange={handleBgFile} />
           </LayoutSection>
 
+          {/* ── Aspetto pulsanti ── */}
+          <LayoutSection title="Aspetto pulsanti" defaultOpen>
+            <SliderRow
+              label="Dimensione pulsanti"
+              value={homePage.buttonSize ?? 1}
+              min={0.7}
+              max={2.0}
+              step={0.05}
+              display={`${((homePage.buttonSize ?? 1) * 100).toFixed(0)}%`}
+              onChange={v => upd('buttonSize', v)}
+            />
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-zinc-400 w-28 shrink-0">Colore pulsanti</span>
+              <div className="flex items-center gap-2 flex-1">
+                <input
+                  type="color"
+                  value={homePage.buttonColor || '#d4a843'}
+                  onChange={e => upd('buttonColor', e.target.value)}
+                  className="rounded cursor-pointer border-none"
+                  style={{ width: 32, height: 32, padding: 2 }}
+                />
+                <span className="text-xs text-zinc-500 font-mono">{homePage.buttonColor || '(accent)'}</span>
+                {homePage.buttonColor && (
+                  <button
+                    onClick={() => upd('buttonColor', '')}
+                    className="text-xs text-zinc-600 hover:text-zinc-300 transition-colors ml-auto"
+                  >
+                    Usa accent
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <span className="text-xs text-zinc-400">Posizione orizzontale</span>
+              <div className="flex gap-1.5">
+                {([['flex-start','Sinistra'],['center','Centro'],['flex-end','Destra']] as const).map(([v, lbl]) => (
+                  <button key={v} onClick={() => upd('buttonsHAlign', v)}
+                    className="flex-1 py-1.5 rounded-md text-xs font-medium transition-all"
+                    style={(homePage.buttonsHAlign ?? 'center') === v
+                      ? { background: 'var(--color-accent)', color: '#000' }
+                      : { background: '#252525', color: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <span className="text-xs text-zinc-400">Posizione verticale</span>
+              <div className="flex gap-1.5">
+                {([['flex-start','In alto'],['center','Centro'],['flex-end','In basso']] as const).map(([v, lbl]) => (
+                  <button key={v} onClick={() => upd('buttonsVAlign', v)}
+                    className="flex-1 py-1.5 rounded-md text-xs font-medium transition-all"
+                    style={(homePage.buttonsVAlign ?? 'center') === v
+                      ? { background: 'var(--color-accent)', color: '#000' }
+                      : { background: '#252525', color: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </LayoutSection>
+
           {/* ── Pulsanti ── */}
           <LayoutSection title="Pulsanti di navigazione" defaultOpen>
             <p className="text-xs text-zinc-500 leading-relaxed">
