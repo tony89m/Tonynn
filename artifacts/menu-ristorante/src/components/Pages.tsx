@@ -94,10 +94,14 @@ export function PageHome() {
 
   const visibleButtons = homePage.buttons.filter(b => b.visible);
 
-  const btnColor   = homePage.buttonColor || accent;
-  const btnSize    = homePage.buttonSize  ?? 1;
-  const hAlign     = homePage.buttonsHAlign ?? 'center';
-  const vAlign     = homePage.buttonsVAlign ?? 'center';
+  const btnColor       = homePage.buttonColor      || accent;
+  const btnTextColor   = homePage.buttonTextColor  || btnColor;
+  const btnBgColor     = homePage.buttonBgColor    || 'transparent';
+  const btnBorderColor = homePage.buttonBorderColor || btnColor;
+  const btnSize        = homePage.buttonSize   ?? 1;
+  const btnLabelSize   = homePage.buttonLabelSize ?? 1;
+  const hAlign         = homePage.buttonsHAlign ?? 'center';
+  const vAlign         = homePage.buttonsVAlign ?? 'center';
 
   // Map our align value to CSS justify-content for the page wrapper
   const justifyMap: Record<string, string> = {
@@ -169,24 +173,27 @@ export function PageHome() {
                     ? `${0.6 * btnSize}rem ${2 * btnSize}rem`
                     : `${basePadV}rem ${basePadH}rem`,
                   borderRadius: `${homePage.buttonBorderRadius ?? 0}px`,
-                  border:       `${homePage.buttonBorderWidth ?? 1}px solid ${btnColor}${available ? '8C' : '33'}`,
-                  background:   'transparent',
+                  border:       `${homePage.buttonBorderWidth ?? 1}px solid ${btnBorderColor}${available ? '8C' : '33'}`,
+                  background:   btnBgColor,
                   cursor:     available ? 'pointer' : 'default',
                   opacity:    available ? 1 : 0.45,
                   ...(isImageMode ? {} : {
-                    color:         available ? btnColor : 'rgba(255,255,255,0.25)',
+                    color:         available ? btnTextColor : 'rgba(255,255,255,0.25)',
                     letterSpacing: '0.22em',
-                    fontSize:      `${0.82 * btnSize}rem`,
+                    fontSize:      `${0.82 * btnLabelSize}rem`,
                   }),
                 }}
                 onMouseEnter={e => {
                   if (available) {
-                    (e.currentTarget as HTMLButtonElement).style.background = `${btnColor}1A`;
+                    const hoverBg = btnBgColor !== 'transparent'
+                      ? btnBgColor + 'CC'
+                      : btnBorderColor + '1A';
+                    (e.currentTarget as HTMLButtonElement).style.background = hoverBg;
                     if (!isImageMode) (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.28em';
                   }
                 }}
                 onMouseLeave={e => {
-                  (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
+                  (e.currentTarget as HTMLButtonElement).style.background = btnBgColor;
                   if (!isImageMode) (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.22em';
                 }}
               >

@@ -96,6 +96,14 @@ export interface HomePageSettings {
   buttonBorderRadius: number;
   /** Border width of buttons in px: 1–6, default 1 */
   buttonBorderWidth: number;
+  /** Text/label color override — empty string = use buttonColor */
+  buttonTextColor: string;
+  /** Background fill override — empty string = transparent */
+  buttonBgColor: string;
+  /** Border color override — empty string = use buttonColor */
+  buttonBorderColor: string;
+  /** Label font-size multiplier independent of padding size: 0.5–2.0, default 1 */
+  buttonLabelSize: number;
 }
 
 export const defaultHomePage: HomePageSettings = {
@@ -108,6 +116,10 @@ export const defaultHomePage: HomePageSettings = {
   buttonColor: '',
   buttonBorderRadius: 0,
   buttonBorderWidth: 1,
+  buttonTextColor:   '',
+  buttonBgColor:     '',
+  buttonBorderColor: '',
+  buttonLabelSize:   1,
   buttonsHAlign: 'center',
   buttonsVAlign: 'center',
   buttons: [
@@ -681,6 +693,11 @@ function safeHomePage(raw: unknown): HomePageSettings {
                           ? Math.min(40, Math.max(0, r.buttonBorderRadius)) : defaultHomePage.buttonBorderRadius,
     buttonBorderWidth:  (typeof r.buttonBorderWidth === 'number' && Number.isFinite(r.buttonBorderWidth))
                           ? Math.min(6, Math.max(1, r.buttonBorderWidth)) : defaultHomePage.buttonBorderWidth,
+    buttonTextColor:   typeof r.buttonTextColor   === 'string' ? r.buttonTextColor   : defaultHomePage.buttonTextColor,
+    buttonBgColor:     typeof r.buttonBgColor     === 'string' ? r.buttonBgColor     : defaultHomePage.buttonBgColor,
+    buttonBorderColor: typeof r.buttonBorderColor === 'string' ? r.buttonBorderColor : defaultHomePage.buttonBorderColor,
+    buttonLabelSize:   (typeof r.buttonLabelSize  === 'number' && Number.isFinite(r.buttonLabelSize))
+                         ? Math.min(2, Math.max(0.5, r.buttonLabelSize)) : defaultHomePage.buttonLabelSize,
     buttonsHAlign: safeHAlign(r.buttonsHAlign),
     buttonsVAlign: safeVAlign(r.buttonsVAlign),
     logoGap: (typeof r.logoGap === 'number' && Number.isFinite(r.logoGap))
@@ -1019,8 +1036,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [state.settings]);
 
   // ── Refs ─────────────────────────────────────────────────────────────────
-  const adminPasswordRef = useRef<string | null>(null);
-  const stateRef         = useRef(state);
+  const adminPasswordRef  = useRef<string | null>(null);
+  const stateRef          = useRef(state);
+  /**
+   * Timestamp (ms) of the most recent local edit made by the user.
+   * fetchFromServer skips setState while this is within 60 s to prevent
+   * the background poll from overwriting in-progress unsaved edits.
+   * Reset to 0 after every successful save so polling resumes normally.
+   */
+  const lastLocalEditRef  = useRef<number>(0);
 
   // Keep stateRef current so saveToServer can read it without a closure dep
   useEffect(() => { stateRef.current = state; }, [state]);
@@ -1030,7 +1054,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     fetch('/api/menu')
       .then(r => { if (!r.ok) throw new Error('no data'); return r.json(); })
       .then((data: Record<string, unknown> | null) => {
-        if (data && typeof data === 'object') setState(parseRawState(data));
+        if (data && typeof data === 'object') {
+          // Guard: skip if the user has edited locally in the last 60 s.
+          // This prevents the poll from wiping in-progress unsaved changes.
+          if (Date.now() - lastLocalEditRef.current < 60_000) return;
+          setState(parseRawState(data));
+        }
       })
       .catch(() => { /* keep current state on network failure */ });
   }, []);
@@ -1065,30 +1094,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [state]);
 
   const updateMenu = useCallback((updater: (prev: MenuData) => MenuData) => {
+    lastLocalEditRef.current = Date.now();
     setState(prev => ({ ...prev, menu: updater(prev.menu) }));
   }, []);
 
   const updateSettings = useCallback((updater: (prev: SettingsData) => SettingsData) => {
+    lastLocalEditRef.current = Date.now();
     setState(prev => ({ ...prev, settings: updater(prev.settings) }));
   }, []);
 
   const updateFooterImages = useCallback((updater: (prev: FooterImage[]) => FooterImage[]) => {
+    lastLocalEditRef.current = Date.now();
     setState(prev => ({ ...prev, footerImages: updater(prev.footerImages) }));
   }, []);
 
   const updateLayout = useCallback((updater: (prev: LayoutSettings) => LayoutSettings) => {
+    lastLocalEditRef.current = Date.now();
     setState(prev => ({ ...prev, layout: updater(prev.layout) }));
   }, []);
 
   const updateHomePage = useCallback((updater: (prev: HomePageSettings) => HomePageSettings) => {
+    lastLocalEditRef.current = Date.now();
     setState(prev => ({ ...prev, homePage: updater(prev.homePage) }));
   }, []);
 
   const updateWineList = useCallback((updater: (prev: WineListState) => WineListState) => {
+    lastLocalEditRef.current = Date.now();
     setState(prev => ({ ...prev, wineList: updater(prev.wineList) }));
   }, []);
 
   const resetToDefaults = useCallback(() => {
+    lastLocalEditRef.current = Date.now();
     setState({
       menu: defaultMenu, settings: defaultSettings, footerImages: [], layout: defaultLayout,
       homePage: { ...defaultHomePage, buttons: defaultHomePage.buttons.map(b => ({ ...b })) },
@@ -1117,6 +1153,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   /** Explicitly push current state to the server. Throws on failure. */
   const saveToServer = useCallback(async (): Promise<void> => {
     await postToServer(JSON.stringify({ ...stateRef.current, _schemaVer: 6 }));
+    lastLocalEditRef.current = 0; // allow polling to resume now that state is saved
   }, [postToServer]);
 
   /**
@@ -1126,16 +1163,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const saveWineListToServer = useCallback(async (updated: WineListState): Promise<void> => {
     const merged = { ...stateRef.current, wineList: updated, _schemaVer: 6 };
     await postToServer(JSON.stringify(merged));
+    lastLocalEditRef.current = 0;
     setState(prev => ({ ...prev, wineList: updated }));
   }, [postToServer]);
 
   const updateBeverages = useCallback((updater: (prev: BeveragesState) => BeveragesState) => {
+    lastLocalEditRef.current = Date.now();
     setState(prev => ({ ...prev, beverages: updater(prev.beverages) }));
   }, []);
 
   const saveBeveragesToServer = useCallback(async (updated: BeveragesState): Promise<void> => {
     const merged = { ...stateRef.current, beverages: updated, _schemaVer: 6 };
     await postToServer(JSON.stringify(merged));
+    lastLocalEditRef.current = 0;
     setState(prev => ({ ...prev, beverages: updated }));
   }, [postToServer]);
 
