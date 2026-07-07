@@ -347,8 +347,7 @@ function WineSettings({
     try {
       const r = await fetch('/api/menu/verify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pw }),
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
       });
       if (r.ok) { setAuthed(true); setAuthErr(''); }
       else setAuthErr('Password errata');
