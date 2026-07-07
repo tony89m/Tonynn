@@ -28,8 +28,9 @@ export function MenuSectionHeading({
     <div className="flex items-center justify-center mb-8">
       <div className="h-px bg-accent flex-grow opacity-30" />
       <h2
-        className="font-heading text-accent uppercase font-semibold px-6 text-center"
+        className="font-heading uppercase font-semibold px-6 text-center"
         style={{
+          color: 'var(--color-category)',
           fontSize: `${pt.headingSize}em`,
           letterSpacing: `${headingLetterSpacing}em`,
         }}
@@ -75,7 +76,7 @@ export function MenuListItem({
         <div className="text-accent mr-3 text-xl leading-none font-bold shrink-0">·</div>
         <span
           className="font-item-name font-semibold tracking-wide"
-          style={{ fontSize: `${itemNameSize}em` }}
+          style={{ fontSize: `${itemNameSize}em`, color: 'var(--color-item-name)' }}
         >
           {item.name}
         </span>
@@ -83,8 +84,8 @@ export function MenuListItem({
           <>
             <span className="flex-grow border-b-2 border-dotted border-accent/40 mx-3 relative top-[-6px]" />
             <span
-              className="font-prices font-bold text-accent whitespace-nowrap pl-1"
-              style={{ fontSize: `${itemNameSize * 0.96}em` }}
+              className="font-prices font-bold whitespace-nowrap pl-1"
+              style={{ fontSize: `${itemNameSize * 0.96}em`, color: 'var(--color-price)' }}
             >
               {item.price}
             </span>
@@ -96,6 +97,7 @@ export function MenuListItem({
           className="pl-6 font-item-desc uppercase tracking-widest leading-relaxed"
           style={{
             fontSize: `${itemDescSize}em`,
+            color: 'var(--color-item-desc)',
             opacity: 'var(--text-opacity)',
             marginTop: '0.35em',
           }}

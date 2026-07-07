@@ -343,6 +343,14 @@ export interface SettingsData {
   accentColor: string;
   textColor: string;
   textOpacity: number;
+  /** Dish name (portata) color — empty string = inherit textColor */
+  itemNameColor: string;
+  /** Dish description color — empty string = inherit textColor */
+  descColor: string;
+  /** Price color — empty string = inherit accentColor */
+  priceColor: string;
+  /** Section heading / category color — empty string = inherit accentColor */
+  categoryColor: string;
   /** Section headings: ANTIPASTI, PRIMI, etc. */
   fontHeading: string;
   /** Page / section main titles: "Componi tu il Menù", "Aggiunte", "Special" */
@@ -510,6 +518,10 @@ const defaultSettings: SettingsData = {
   accentColor: '#d4a843',
   textColor: '#ffffff',
   textOpacity: 90,
+  itemNameColor: '',
+  descColor:     '',
+  priceColor:    '',
+  categoryColor: '',
   fontHeading:  "'Playfair Display', serif",
   fontTitle:    "'Playfair Display', serif",
   fontItemName: "'Playfair Display', serif",
@@ -1006,6 +1018,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--color-accent', s.accentColor);
     root.style.setProperty('--color-text', s.textColor);
     root.style.setProperty('--text-opacity', String(s.textOpacity / 100));
+    root.style.setProperty('--color-item-name', s.itemNameColor || s.textColor);
+    root.style.setProperty('--color-item-desc', s.descColor     || s.textColor);
+    root.style.setProperty('--color-price',     s.priceColor    || s.accentColor);
+    root.style.setProperty('--color-category',  s.categoryColor || s.accentColor);
     root.style.setProperty('--app-font-heading',   s.fontHeading);
     root.style.setProperty('--app-font-title',     s.fontTitle    ?? s.fontHeading);
     root.style.setProperty('--app-font-item-name', s.fontItemName ?? s.fontHeading);

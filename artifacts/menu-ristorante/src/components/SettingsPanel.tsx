@@ -727,6 +727,75 @@ function TabGenerale() {
           />
         </Field>
       </div>
+
+      {/* ── Colori testo menù ── */}
+      <div className="space-y-1">
+        <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-3">Colori testo menù</p>
+        <div className="grid grid-cols-2 gap-5">
+          <Field label="Nomi portate">
+            <ColorPicker
+              value={settings.itemNameColor || settings.textColor}
+              onChange={v => updateSettings(s => ({ ...s, itemNameColor: v }))}
+              label="Nomi delle portate"
+            />
+            {settings.itemNameColor && (
+              <button
+                onClick={() => updateSettings(s => ({ ...s, itemNameColor: '' }))}
+                className="mt-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+              >
+                ↩ Reimposta
+              </button>
+            )}
+          </Field>
+          <Field label="Descrizioni">
+            <ColorPicker
+              value={settings.descColor || settings.textColor}
+              onChange={v => updateSettings(s => ({ ...s, descColor: v }))}
+              label="Descrizioni delle portate"
+            />
+            {settings.descColor && (
+              <button
+                onClick={() => updateSettings(s => ({ ...s, descColor: '' }))}
+                className="mt-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+              >
+                ↩ Reimposta
+              </button>
+            )}
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-5 pt-2">
+          <Field label="Prezzi">
+            <ColorPicker
+              value={settings.priceColor || settings.accentColor}
+              onChange={v => updateSettings(s => ({ ...s, priceColor: v }))}
+              label="Prezzi"
+            />
+            {settings.priceColor && (
+              <button
+                onClick={() => updateSettings(s => ({ ...s, priceColor: '' }))}
+                className="mt-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+              >
+                ↩ Reimposta
+              </button>
+            )}
+          </Field>
+          <Field label="Intestazioni sezioni">
+            <ColorPicker
+              value={settings.categoryColor || settings.accentColor}
+              onChange={v => updateSettings(s => ({ ...s, categoryColor: v }))}
+              label="ANTIPASTI, PRIMI…"
+            />
+            {settings.categoryColor && (
+              <button
+                onClick={() => updateSettings(s => ({ ...s, categoryColor: '' }))}
+                className="mt-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+              >
+                ↩ Reimposta
+              </button>
+            )}
+          </Field>
+        </div>
+      </div>
     </div>
   );
 }
