@@ -736,30 +736,49 @@ function TabGenerale() {
 // ---------------------------------------------------------------------------
 
 const FONT_OPTIONS = [
-  { value: "'Playfair Display', serif",   label: 'Playfair Display',   hint: 'Elegante Serif' },
-  { value: "'Cinzel', serif",             label: 'Cinzel',             hint: 'Classico Caps' },
-  { value: "'Cormorant Garamond', serif", label: 'Cormorant Garamond', hint: 'Raffinato Serif' },
-  { value: "'EB Garamond', serif",        label: 'EB Garamond',        hint: 'Tradizionale Serif' },
-  { value: "'Lato', sans-serif",          label: 'Lato',               hint: 'Moderno Sans' },
-  { value: "'Inter', sans-serif",         label: 'Inter',              hint: 'Pulito Sans' },
+  // ── Serif elegante ──────────────────────────────────────────────────
+  { value: "'Playfair Display', serif",   label: 'Playfair Display',   hint: 'Serif · Elegante' },
+  { value: "'Cormorant Garamond', serif", label: 'Cormorant Garamond', hint: 'Serif · Raffinato' },
+  { value: "'EB Garamond', serif",        label: 'EB Garamond',        hint: 'Serif · Tradizionale' },
+  { value: "'Bodoni Moda', serif",        label: 'Bodoni Moda',        hint: 'Serif · Alta moda' },
+  { value: "'DM Serif Display', serif",   label: 'DM Serif Display',   hint: 'Serif · Editoriale' },
+  { value: "'Libre Baskerville', serif",  label: 'Libre Baskerville',  hint: 'Serif · Classico' },
+  { value: "'Merriweather', serif",       label: 'Merriweather',       hint: 'Serif · Leggibile' },
+  { value: "'Spectral', serif",           label: 'Spectral',           hint: 'Serif · Letterario' },
+  { value: "'Prata', serif",              label: 'Prata',              hint: 'Serif · Didone' },
+  // ── Serif display (Caps) ────────────────────────────────────────────
+  { value: "'Cinzel', serif",             label: 'Cinzel',             hint: 'Caps · Classico' },
+  { value: "'Cinzel Decorative', serif",  label: 'Cinzel Decorative',  hint: 'Caps · Decorativo' },
+  { value: "'Italiana', serif",           label: 'Italiana',           hint: 'Display · Chic' },
+  // ── Sans-serif ──────────────────────────────────────────────────────
+  { value: "'Montserrat', sans-serif",    label: 'Montserrat',         hint: 'Sans · Geometrico' },
+  { value: "'Raleway', sans-serif",       label: 'Raleway',            hint: 'Sans · Elegante' },
+  { value: "'Josefin Sans', sans-serif",  label: 'Josefin Sans',       hint: 'Sans · Moderno' },
+  { value: "'Lato', sans-serif",          label: 'Lato',               hint: 'Sans · Neutro' },
+  { value: "'Inter', sans-serif",         label: 'Inter',              hint: 'Sans · Pulito' },
+  // ── Script / Corsivo ────────────────────────────────────────────────
+  { value: "'Dancing Script', cursive",   label: 'Dancing Script',     hint: 'Script · Vivace' },
+  { value: "'Great Vibes', cursive",      label: 'Great Vibes',        hint: 'Script · Lussuoso' },
+  { value: "'Parisienne', cursive",       label: 'Parisienne',         hint: 'Script · Parigino' },
 ];
 
+type SettingsKeys = ReturnType<typeof useStore>['state']['settings'];
 const FONT_GROUPS: {
   label: string;
-  key: keyof Pick<
-    ReturnType<typeof useStore>['state']['settings'],
-    'fontHeading' | 'fontTitle' | 'fontItemName' | 'fontPrices' | 'fontItemDesc' | 'fontBody' | 'fontButtons'
-  >;
+  key: keyof Pick<SettingsKeys,
+    'fontHeading' | 'fontTitle' | 'fontItemName' | 'fontPrices' | 'fontItemDesc' | 'fontBody' | 'fontButtons'>;
+  italicKey: keyof Pick<SettingsKeys,
+    'fontHeadingItalic' | 'fontTitleItalic' | 'fontItemNameItalic' | 'fontPricesItalic' | 'fontItemDescItalic' | 'fontBodyItalic' | 'fontButtonsItalic'>;
   preview: string;
   previewClass?: string;
 }[] = [
-  { label: 'Intestazioni sezioni',  key: 'fontHeading',  preview: 'Antipasti · Primi · Secondi',   previewClass: 'uppercase tracking-widest font-semibold' },
-  { label: 'Titoli pagina',         key: 'fontTitle',    preview: 'Componi tu il Menù',             previewClass: 'uppercase tracking-wider' },
-  { label: 'Nomi piatti',           key: 'fontItemName', preview: 'Salmone gravlax al lime',        previewClass: 'font-semibold tracking-wide' },
-  { label: 'Prezzi',                key: 'fontPrices',   preview: '12€ · 18€ · 24€',               previewClass: 'font-bold tracking-wide' },
-  { label: 'Descrizioni piatti',    key: 'fontItemDesc', preview: 'con burrata, pomodorini e basilico fresco', previewClass: 'uppercase tracking-widest text-xs' },
-  { label: 'Testo corpo / regole',  key: 'fontBody',     preview: '45€ con 3 portate — bevande escluse', previewClass: '' },
-  { label: 'Pulsanti navigazione',  key: 'fontButtons',  preview: 'Menù · Sfoglia · Carta dei Vini', previewClass: 'uppercase tracking-widest' },
+  { label: 'Intestazioni sezioni',  key: 'fontHeading',  italicKey: 'fontHeadingItalic',   preview: 'Antipasti · Primi · Secondi',              previewClass: 'uppercase tracking-widest font-semibold' },
+  { label: 'Titoli pagina',         key: 'fontTitle',    italicKey: 'fontTitleItalic',     preview: 'Componi tu il Menù',                       previewClass: 'uppercase tracking-wider' },
+  { label: 'Nomi piatti',           key: 'fontItemName', italicKey: 'fontItemNameItalic',  preview: 'Salmone gravlax al lime',                  previewClass: 'font-semibold tracking-wide' },
+  { label: 'Prezzi',                key: 'fontPrices',   italicKey: 'fontPricesItalic',    preview: '12€ · 18€ · 24€',                         previewClass: 'font-bold tracking-wide' },
+  { label: 'Descrizioni piatti',    key: 'fontItemDesc', italicKey: 'fontItemDescItalic',  preview: 'con burrata, pomodorini e basilico fresco', previewClass: 'uppercase tracking-widest text-xs' },
+  { label: 'Testo corpo / regole',  key: 'fontBody',     italicKey: 'fontBodyItalic',      preview: '45€ con 3 portate — bevande escluse',      previewClass: '' },
+  { label: 'Pulsanti navigazione',  key: 'fontButtons',  italicKey: 'fontButtonsItalic',   preview: 'Menù · Sfoglia · Carta dei Vini',          previewClass: 'uppercase tracking-widest' },
 ];
 
 function TabTesti() {
@@ -782,28 +801,47 @@ function TabTesti() {
           Caratteri
         </div>
         <div className="divide-y divide-white/5">
-          {FONT_GROUPS.map(({ label, key, preview, previewClass }) => {
-            const current = settings[key] ?? FONT_OPTIONS[0].value;
+          {FONT_GROUPS.map(({ label, key, italicKey, preview, previewClass }) => {
+            const current  = settings[key]      as string  ?? FONT_OPTIONS[0].value;
+            const isItalic = settings[italicKey] as boolean ?? false;
             return (
               <div key={key} className="p-4 space-y-2" style={{ background: '#111' }}>
                 <label className="text-xs text-zinc-400 font-medium">{label}</label>
-                <select
-                  value={current}
-                  onChange={e => updateSettings(s => ({ ...s, [key]: e.target.value }))}
-                  className="w-full rounded-lg px-3 py-2 text-sm focus:outline-none"
-                  style={selectStyle}
-                >
-                  {FONT_OPTIONS.map(f => (
-                    <option key={f.value} value={f.value}>
-                      {f.label} — {f.hint}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={current}
+                    onChange={e => updateSettings(s => ({ ...s, [key]: e.target.value }))}
+                    className="flex-1 rounded-lg px-3 py-2 text-sm focus:outline-none"
+                    style={selectStyle}
+                  >
+                    {FONT_OPTIONS.map(f => (
+                      <option key={f.value} value={f.value}>
+                        {f.label} — {f.hint}
+                      </option>
+                    ))}
+                  </select>
+                  {/* Italic toggle */}
+                  <button
+                    title="Corsivo"
+                    onClick={() => updateSettings(s => ({ ...s, [italicKey]: !s[italicKey] }))}
+                    className="shrink-0 rounded-lg px-2.5 py-2 text-sm font-bold transition-colors"
+                    style={{
+                      fontStyle:  'italic',
+                      fontFamily: 'Georgia, serif',
+                      background: isItalic ? 'var(--color-accent)' : 'rgba(255,255,255,0.08)',
+                      color:      isItalic ? '#000' : 'rgba(255,255,255,0.6)',
+                      border:     isItalic ? 'none' : '1px solid rgba(255,255,255,0.12)',
+                    }}
+                  >
+                    I
+                  </button>
+                </div>
                 {/* Live preview */}
                 <div
                   className={`px-3 py-2 rounded-md text-sm truncate ${previewClass ?? ''}`}
                   style={{
                     fontFamily: current,
+                    fontStyle:  isItalic ? 'italic' : 'normal',
                     background: '#1a1a1a',
                     color: 'var(--color-accent)',
                     opacity: 0.9,

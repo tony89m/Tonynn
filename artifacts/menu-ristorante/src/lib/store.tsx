@@ -346,6 +346,14 @@ export interface SettingsData {
   /** Navigation & home page buttons */
   fontButtons: string;
   fontSizeMultiplier: number;
+  /** Per-group italic toggle */
+  fontHeadingItalic:   boolean;
+  fontTitleItalic:     boolean;
+  fontItemNameItalic:  boolean;
+  fontPricesItalic:    boolean;
+  fontItemDescItalic:  boolean;
+  fontBodyItalic:      boolean;
+  fontButtonsItalic:   boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -498,6 +506,13 @@ const defaultSettings: SettingsData = {
   fontBody:     "'Lato', sans-serif",
   fontButtons:  "'Playfair Display', serif",
   fontSizeMultiplier: 1,
+  fontHeadingItalic:   false,
+  fontTitleItalic:     false,
+  fontItemNameItalic:  false,
+  fontPricesItalic:    false,
+  fontItemDescItalic:  false,
+  fontBodyItalic:      false,
+  fontButtonsItalic:   false,
 };
 
 const defaultPageText: PageTextSettings = {
@@ -981,6 +996,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--app-font-item-desc', s.fontItemDesc ?? s.fontBody);
     root.style.setProperty('--app-font-body',      s.fontBody);
     root.style.setProperty('--app-font-buttons',   s.fontButtons  ?? s.fontHeading);
+    root.style.setProperty('--app-font-heading-style',   s.fontHeadingItalic   ? 'italic' : 'normal');
+    root.style.setProperty('--app-font-title-style',     s.fontTitleItalic     ? 'italic' : 'normal');
+    root.style.setProperty('--app-font-item-name-style', s.fontItemNameItalic  ? 'italic' : 'normal');
+    root.style.setProperty('--app-font-prices-style',    s.fontPricesItalic    ? 'italic' : 'normal');
+    root.style.setProperty('--app-font-item-desc-style', s.fontItemDescItalic  ? 'italic' : 'normal');
+    root.style.setProperty('--app-font-body-style',      s.fontBodyItalic      ? 'italic' : 'normal');
+    root.style.setProperty('--app-font-buttons-style',   s.fontButtonsItalic   ? 'italic' : 'normal');
     root.style.setProperty('--font-size-multiplier', String(s.fontSizeMultiplier));
     // Derived accent colours with opacity (for borders / backgrounds)
     try {

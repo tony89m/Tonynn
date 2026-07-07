@@ -1,5 +1,5 @@
 /* Google Fonts must be first — @import must precede all other CSS statements */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,700;1,400;1,700&family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Serif+Display:ital@0;1&family=Dancing+Script:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Inter:ital,wght@0,300;0,400;0,500;1,400&family=Italiana&family=Josefin+Sans:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Lato:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Montserrat:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Parisienne&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Prata&family=Raleway:ital,wght@0,300;0,400;0,600;1,400&family=Spectral:ital,wght@0,400;0,600;1,400;1,600&display=swap');
 
 @import 'tailwindcss';
 @import 'tw-animate-css';
@@ -27,6 +27,14 @@
   --app-font-item-desc: 'Lato', sans-serif;
   --app-font-body:      'Lato', sans-serif;
   --app-font-buttons:   'Playfair Display', serif;
+  /* Italic style per font group — toggled via JS */
+  --app-font-heading-style:   normal;
+  --app-font-title-style:     normal;
+  --app-font-item-name-style: normal;
+  --app-font-prices-style:    normal;
+  --app-font-item-desc-style: normal;
+  --app-font-body-style:      normal;
+  --app-font-buttons-style:   normal;
   --font-size-multiplier: 1;
 }
 
@@ -55,13 +63,13 @@ body ::selection {
   overflow: hidden;
 }
 
-.font-heading   { font-family: var(--app-font-heading); }
-.font-title     { font-family: var(--app-font-title); }
-.font-item-name { font-family: var(--app-font-item-name); }
-.font-prices    { font-family: var(--app-font-prices); }
-.font-item-desc { font-family: var(--app-font-item-desc); }
-.font-body      { font-family: var(--app-font-body); }
-.font-buttons   { font-family: var(--app-font-buttons); }
+.font-heading   { font-family: var(--app-font-heading);   font-style: var(--app-font-heading-style,   normal); }
+.font-title     { font-family: var(--app-font-title);     font-style: var(--app-font-title-style,     normal); }
+.font-item-name { font-family: var(--app-font-item-name); font-style: var(--app-font-item-name-style, normal); }
+.font-prices    { font-family: var(--app-font-prices);    font-style: var(--app-font-prices-style,    normal); }
+.font-item-desc { font-family: var(--app-font-item-desc); font-style: var(--app-font-item-desc-style, normal); }
+.font-body      { font-family: var(--app-font-body);      font-style: var(--app-font-body-style,      normal); }
+.font-buttons   { font-family: var(--app-font-buttons);   font-style: var(--app-font-buttons-style,   normal); }
 
 .text-accent {
   color: var(--color-accent);
