@@ -1,8 +1,14 @@
 import { Router } from "express";
+import fs from "fs";
+import path from "path";
 import { db } from "@workspace/db";
 import { menuStateTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { logger } from "../lib/logger";
+
+// Path where the menu snapshot is persisted for deployment seeding.
+// Lives at the repo root so it's included in every Publish.
+const SNAPSHOT_PATH = path.join(process.cwd(), "menu-snapshot.json");
 
 const router = Router();
 
@@ -55,6 +61,15 @@ router.post("/menu", async (req, res) => {
         .set({ data: req.body, updatedAt: new Date() })
         .where(eq(menuStateTable.id, existing[0].id));
     }
+
+    // Write a snapshot file so the next Publish seeds the production DB with
+    // the latest menu data (see startup seeding in index.ts).
+    try {
+      fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(req.body, null, 2));
+    } catch (writeErr) {
+      logger.warn({ writeErr }, "Could not write menu-snapshot.json (non-fatal)");
+    }
+
     res.json({ ok: true });
   } catch (err) {
     logger.error({ err }, "Failed to save menu state");
