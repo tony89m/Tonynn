@@ -259,6 +259,7 @@ function AppContent() {
             totalPages={allPages.length}
             onNavigate={navigateTo}
             atBottom={atBottom}
+            isHome={allPages[currentPage]?.id === 'home'}
           />
 
           {/* Special page overlay — slides up from bottom, independent of main flow */}

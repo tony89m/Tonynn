@@ -92,6 +92,10 @@ export interface HomePageSettings {
   buttonsVAlign: 'flex-start' | 'center' | 'flex-end';
   /** Gap in px between the logo and the buttons group: 0–160, default 40 */
   logoGap: number;
+  /** Border radius of buttons in px: 0–40, default 0 */
+  buttonBorderRadius: number;
+  /** Border width of buttons in px: 1–6, default 1 */
+  buttonBorderWidth: number;
 }
 
 export const defaultHomePage: HomePageSettings = {
@@ -102,6 +106,8 @@ export const defaultHomePage: HomePageSettings = {
   bgImage: { url: '', opacity: 25 },
   buttonSize: 1,
   buttonColor: '',
+  buttonBorderRadius: 0,
+  buttonBorderWidth: 1,
   buttonsHAlign: 'center',
   buttonsVAlign: 'center',
   buttons: [
@@ -252,6 +258,10 @@ export interface WineListState {
   textDarkColor: string;
   textLightColor: string;
   fontFamily: string;
+  /** Horizontal padding of wine list page (rem): 0.5–5, default 2 */
+  listPaddingH: number;
+  /** Vertical padding of wine list page (rem): 0.5–4, default 1 */
+  listPaddingV: number;
 }
 
 export const defaultWineList: WineListState = {
@@ -276,6 +286,8 @@ export const defaultWineList: WineListState = {
   textDarkColor:   '#1a2744',
   textLightColor:  '#f5ede0',
   fontFamily:      "'Playfair Display', serif",
+  listPaddingH:    2,
+  listPaddingV:    1,
   categories: [
     {
       id: 'wcat_rosso', name: 'Vini Rossi',
@@ -509,8 +521,9 @@ export const defaultLayout: LayoutSettings = {
   // Pages
   pagePaddingH: 3,
   pagePaddingV: 3,
-  // Per-page text sizes (Cover, Menù principale, Aggiunte, Special)
+  // Per-page text sizes (Cover, Menù principale, Aggiunte, Allergeni, Special)
   pageText: [
+    { ...defaultPageText },
     { ...defaultPageText },
     { ...defaultPageText },
     { ...defaultPageText },
@@ -649,6 +662,10 @@ function safeHomePage(raw: unknown): HomePageSettings {
     buttonSize:    (typeof r.buttonSize === 'number' && Number.isFinite(r.buttonSize))
                      ? Math.min(2, Math.max(0.7, r.buttonSize)) : defaultHomePage.buttonSize,
     buttonColor:   typeof r.buttonColor === 'string' ? r.buttonColor : defaultHomePage.buttonColor,
+    buttonBorderRadius: (typeof r.buttonBorderRadius === 'number' && Number.isFinite(r.buttonBorderRadius))
+                          ? Math.min(40, Math.max(0, r.buttonBorderRadius)) : defaultHomePage.buttonBorderRadius,
+    buttonBorderWidth:  (typeof r.buttonBorderWidth === 'number' && Number.isFinite(r.buttonBorderWidth))
+                          ? Math.min(6, Math.max(1, r.buttonBorderWidth)) : defaultHomePage.buttonBorderWidth,
     buttonsHAlign: safeHAlign(r.buttonsHAlign),
     buttonsVAlign: safeVAlign(r.buttonsVAlign),
     logoGap: (typeof r.logoGap === 'number' && Number.isFinite(r.logoGap))
@@ -754,8 +771,8 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
             itemDescSize: typeof p.itemDescSize === 'number' ? p.itemDescSize : legacyPt.itemDescSize,
           };
         };
-        if (Array.isArray(raw)) return [0, 1, 2, 3].map(i => normEntry(raw[i]));
-        return [legacyPt, { ...legacyPt }, { ...legacyPt }, { ...legacyPt }];
+        if (Array.isArray(raw)) return [0, 1, 2, 3, 4].map(i => normEntry(raw[i]));
+        return [legacyPt, { ...legacyPt }, { ...legacyPt }, { ...legacyPt }, { ...legacyPt }];
       };
       return {
         ...defaultLayout,
@@ -836,6 +853,8 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
       textDarkColor:   str('textDarkColor')   ?? defaultWineList.textDarkColor,
       textLightColor:  str('textLightColor')  ?? defaultWineList.textLightColor,
       fontFamily:      str('fontFamily')      ?? defaultWineList.fontFamily,
+      listPaddingH:    num('listPaddingH')    ?? defaultWineList.listPaddingH,
+      listPaddingV:    num('listPaddingV')    ?? defaultWineList.listPaddingV,
     };
   })();
 

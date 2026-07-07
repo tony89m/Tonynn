@@ -8,9 +8,11 @@ interface NavigationProps {
   onNavigate: (page: number) => void;
   /** true when the current page is fully scrolled to the bottom (or has no overflow) */
   atBottom: boolean;
+  /** true when the current page is the home/landing page — hides all navigation */
+  isHome?: boolean;
 }
 
-export function Navigation({ currentPage, totalPages, onNavigate, atBottom }: NavigationProps) {
+export function Navigation({ currentPage, totalPages, onNavigate, atBottom, isHome }: NavigationProps) {
   const { state } = useStore();
   const { scrollDirection } = state.settings;
   const { showArrows, showDots, arrowSize } = state.layout;
@@ -75,6 +77,7 @@ export function Navigation({ currentPage, totalPages, onNavigate, atBottom }: Na
     </button>
   );
 
+  if (isHome) return null;
   if (!showDots && !arrowsVisible) return null;
 
   return (

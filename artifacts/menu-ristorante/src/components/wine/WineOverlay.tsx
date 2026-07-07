@@ -690,6 +690,26 @@ function WineSettings({ wl, onClose, onSave }: {
                 ))}
               </Section>
 
+              {/* ── Margini lista vini ────────────────── */}
+              <Section title="Lista vini — margini pagina">
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'rgba(255,255,255,0.5)', marginBottom: 4 }}>
+                    <span>Margine orizzontale</span><span>{(local.listPaddingH ?? 2).toFixed(2)} rem</span>
+                  </div>
+                  <input type="range" min={0.5} max={5} step={0.25} value={local.listPaddingH ?? 2}
+                    onChange={e => set(l => ({ ...l, listPaddingH: Number(e.target.value) }))}
+                    style={{ width: '100%', accentColor: accent }} />
+                </div>
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'rgba(255,255,255,0.5)', marginBottom: 4 }}>
+                    <span>Margine verticale</span><span>{(local.listPaddingV ?? 1).toFixed(2)} rem</span>
+                  </div>
+                  <input type="range" min={0.5} max={4} step={0.25} value={local.listPaddingV ?? 1}
+                    onChange={e => set(l => ({ ...l, listPaddingV: Number(e.target.value) }))}
+                    style={{ width: '100%', accentColor: accent }} />
+                </div>
+              </Section>
+
               {/* ── Font ──────────────────────────────── */}
               <Section title="Font">
                 <select value={local.fontFamily}

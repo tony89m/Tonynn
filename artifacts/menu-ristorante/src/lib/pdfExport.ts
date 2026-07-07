@@ -314,12 +314,16 @@ export function exportWinePdf(wineList: WineListState, settings: SettingsData): 
     cat.items.some(i => i.visible)
   );
 
+  const listPadH = (wineList.listPaddingH ?? 2).toFixed(2);
+  const listPadV = (wineList.listPaddingV ?? 1).toFixed(2);
+
   const listHtml = `
 <div style="
   background: ${esc(listBg)};
   min-height: calc(100vh - 3.6cm);
-  padding: 1rem 0;
+  padding: ${listPadV}rem ${listPadH}rem;
   font-family: 'Lato', sans-serif;
+  box-sizing: border-box;
 ">
   <div style="
     display:flex;

@@ -165,11 +165,12 @@ export function PageHome() {
                 disabled={!available}
                 className="w-full transition-all duration-300 flex items-center justify-center"
                 style={{
-                  padding:    isImageMode
+                  padding:      isImageMode
                     ? `${0.6 * btnSize}rem ${2 * btnSize}rem`
                     : `${basePadV}rem ${basePadH}rem`,
-                  border:     `1px solid ${btnColor}${available ? '8C' : '33'}`,
-                  background: 'transparent',
+                  borderRadius: `${homePage.buttonBorderRadius ?? 0}px`,
+                  border:       `${homePage.buttonBorderWidth ?? 1}px solid ${btnColor}${available ? '8C' : '33'}`,
+                  background:   'transparent',
                   cursor:     available ? 'pointer' : 'default',
                   opacity:    available ? 1 : 0.45,
                   ...(isImageMode ? {} : {
@@ -643,7 +644,7 @@ export function PageSpecial() {
   const { menu, settings, footerImages, layout } = state;
   const accent  = settings.accentColor;
   const rootRef = usePageRootRef();
-  const pt3     = layout.pageText[3];
+  const pt4     = layout.pageText[4] ?? layout.pageText[3];
 
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
@@ -665,7 +666,7 @@ export function PageSpecial() {
         <h1
           className="font-title text-accent uppercase"
           style={{
-            fontSize:      `${pt3.headingSize * 1.6}em`,
+            fontSize:      `${pt4.headingSize * 1.6}em`,
             letterSpacing: '0.2em',
           }}
         >
@@ -674,7 +675,7 @@ export function PageSpecial() {
         <h2
           className="font-title text-accent uppercase"
           style={{
-            fontSize:      `${pt3.headingSize * 1.1}em`,
+            fontSize:      `${pt4.headingSize * 1.1}em`,
             letterSpacing: '0.35em',
             opacity: 0.75,
           }}
@@ -692,7 +693,7 @@ export function PageSpecial() {
 
       {/* Items */}
       <div className="w-full max-w-3xl flex flex-col">
-        {menu.special.map(item => <MenuListItem key={item.id} item={item} pageIndex={3} />)}
+        {menu.special.map(item => <MenuListItem key={item.id} item={item} pageIndex={4} />)}
       </div>
 
       {/* Footer note */}
@@ -705,7 +706,7 @@ export function PageSpecial() {
         }}
       >
         <p className="font-body leading-loose tracking-wider"
-           style={{ opacity: 'var(--text-opacity)', fontSize: `${pt3.itemDescSize * 0.9}em` }}>
+           style={{ opacity: 'var(--text-opacity)', fontSize: `${pt4.itemDescSize * 0.9}em` }}>
           {menu.specialFooter}
         </p>
       </div>

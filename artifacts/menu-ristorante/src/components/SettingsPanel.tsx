@@ -1630,6 +1630,24 @@ function TabIngresso() {
                 )}
               </div>
             </div>
+            <SliderRow
+              label="Arrotondamento angoli"
+              value={homePage.buttonBorderRadius ?? 0}
+              min={0}
+              max={40}
+              step={2}
+              display={`${homePage.buttonBorderRadius ?? 0}px`}
+              onChange={v => upd('buttonBorderRadius', v)}
+            />
+            <SliderRow
+              label="Spessore bordo"
+              value={homePage.buttonBorderWidth ?? 1}
+              min={1}
+              max={6}
+              step={0.5}
+              display={`${(homePage.buttonBorderWidth ?? 1).toFixed(1)}px`}
+              onChange={v => upd('buttonBorderWidth', v)}
+            />
             <div className="space-y-2">
               <span className="text-xs text-zinc-400">Posizione orizzontale</span>
               <div className="flex gap-1.5">
@@ -2279,7 +2297,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 // ---------------------------------------------------------------------------
 // Per-page text size editor (used inside TabLayout)
 // ---------------------------------------------------------------------------
-const PAGE_NAMES = ['Cover', 'Menù principale', 'Aggiunte', 'Allergeni'] as const;
+const PAGE_NAMES = ['Cover', 'Menù principale', 'Aggiunte', 'Allergeni', 'Special'] as const;
 
 function PageTextEditor() {
   const { state, updateLayout } = useStore();
