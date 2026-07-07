@@ -133,8 +133,22 @@ export interface WineCategory {
 
 export interface WineListState {
   categories: WineCategory[];
+  // Cover
   coverBgColor: string;
+  coverTitle: string;       // editable main title, default "Carta dei Vini"
+  coverTitleColor: string;
+  coverLabel: string;       // small top label, empty = hidden
+  coverLabelColor: string;
+  coverLogoUrl: string;     // base64/url — empty = no logo
+  coverLogoSize: number;    // px
+  // List page
   listBgColor: string;
+  listHeaderColor: string;  // "Carta dei Vini" in list header
+  categoryColor: string;
+  wineNameColor: string;
+  priceColor: string;
+  descColor: string;
+  // Shared
   accentColor: string;
   textDarkColor: string;
   textLightColor: string;
@@ -142,12 +156,23 @@ export interface WineListState {
 }
 
 export const defaultWineList: WineListState = {
-  coverBgColor: '#0a1628',
-  listBgColor:  '#f5ede0',
-  accentColor:  '#c9a84c',
-  textDarkColor:  '#1a2744',
-  textLightColor: '#f5ede0',
-  fontFamily:   "'Playfair Display', serif",
+  coverBgColor:    '#0a1628',
+  coverTitle:      'Carta dei Vini',
+  coverTitleColor: '#f5ede0',
+  coverLabel:      '',
+  coverLabelColor: '#c9a84c',
+  coverLogoUrl:    '',
+  coverLogoSize:   80,
+  listBgColor:     '#f5ede0',
+  listHeaderColor: '#1a2744',
+  categoryColor:   '#1a2744',
+  wineNameColor:   '#1a2744',
+  priceColor:      '#1a2744',
+  descColor:       '#5a4a3a',
+  accentColor:     '#c9a84c',
+  textDarkColor:   '#1a2744',
+  textLightColor:  '#f5ede0',
+  fontFamily:      "'Playfair Display', serif",
   categories: [
     {
       id: 'wcat_rosso', name: 'Vini Rossi',
@@ -666,11 +691,29 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
             };
           })
       : defaultWineList.categories;
+    const str  = (k: string) => typeof raw[k] === 'string'  ? raw[k] as string  : undefined;
+    const num  = (k: string) => typeof raw[k] === 'number'  ? raw[k] as number  : undefined;
     return {
       ...defaultWineList,
-      ...raw,
-      categories: cats.length > 0 ? cats : defaultWineList.categories,
-    } as WineListState;
+      categories:      cats.length > 0 ? cats : defaultWineList.categories,
+      coverBgColor:    str('coverBgColor')    ?? defaultWineList.coverBgColor,
+      coverTitle:      str('coverTitle')      ?? defaultWineList.coverTitle,
+      coverTitleColor: str('coverTitleColor') ?? defaultWineList.coverTitleColor,
+      coverLabel:      str('coverLabel')      ?? defaultWineList.coverLabel,
+      coverLabelColor: str('coverLabelColor') ?? defaultWineList.coverLabelColor,
+      coverLogoUrl:    str('coverLogoUrl')    ?? defaultWineList.coverLogoUrl,
+      coverLogoSize:   num('coverLogoSize')   ?? defaultWineList.coverLogoSize,
+      listBgColor:     str('listBgColor')     ?? defaultWineList.listBgColor,
+      listHeaderColor: str('listHeaderColor') ?? defaultWineList.listHeaderColor,
+      categoryColor:   str('categoryColor')   ?? defaultWineList.categoryColor,
+      wineNameColor:   str('wineNameColor')   ?? defaultWineList.wineNameColor,
+      priceColor:      str('priceColor')      ?? defaultWineList.priceColor,
+      descColor:       str('descColor')       ?? defaultWineList.descColor,
+      accentColor:     str('accentColor')     ?? defaultWineList.accentColor,
+      textDarkColor:   str('textDarkColor')   ?? defaultWineList.textDarkColor,
+      textLightColor:  str('textLightColor')  ?? defaultWineList.textLightColor,
+      fontFamily:      str('fontFamily')      ?? defaultWineList.fontFamily,
+    };
   })();
 
   // ── v4→v5: ensure btn_wines exists and is visible ───────────────────────
