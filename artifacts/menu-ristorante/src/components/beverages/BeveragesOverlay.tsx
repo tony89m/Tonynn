@@ -229,22 +229,33 @@ function TextInput({ value, onChange, placeholder }: { value: string; onChange: 
 export function BeveragesOverlay({ onClose }: { onClose: () => void }) {
   const { state, saveBeveragesToServer } = useStore();
 
-  const [local, setLocal]             = useState<BeveragesState>(state.beverages);
+  const [local, setLocal]               = useState<BeveragesState>(state.beverages);
   const [showSettings, setShowSettings] = useState(false);
 
   // Race-condition guard (same pattern as WineOverlay)
-  const isSavingRef  = useRef(false);
-  const pendingRef   = useRef<BeveragesState | null>(null);
+  const isSavingRef = useRef(false);
+  const pendingRef  = useRef<BeveragesState | null>(null);
+  // Dirty flag: prevents server-poll updates from overwriting in-progress local edits
+  const isDirtyRef  = useRef(false);
 
   useEffect(() => {
     if (isSavingRef.current) { pendingRef.current = state.beverages; return; }
+    if (isDirtyRef.current) return;   // user has unsaved edits — keep them
     setLocal(state.beverages);
   }, [state.beverages]);
 
+  // Wrap setLocal so any user-driven change marks the form as dirty
+  const handleLocalChange = useCallback((updated: BeveragesState) => {
+    isDirtyRef.current = true;
+    setLocal(updated);
+  }, []);
+
   const handleSave = useCallback(async (updated: BeveragesState) => {
     isSavingRef.current = true;
-    try { await saveBeveragesToServer(updated); }
-    finally {
+    try {
+      await saveBeveragesToServer(updated);
+      isDirtyRef.current = false;   // clean after successful save
+    } finally {
       isSavingRef.current = false;
       if (pendingRef.current) { setLocal(pendingRef.current); pendingRef.current = null; }
     }
@@ -300,7 +311,7 @@ export function BeveragesOverlay({ onClose }: { onClose: () => void }) {
       {showSettings && (
         <BeveragesSettings
           bev={local}
-          onChange={setLocal}
+          onChange={handleLocalChange}
           onSave={handleSave}
           onClose={() => setShowSettings(false)}
         />
@@ -409,6 +420,7 @@ function BeveragesSettings({
   const [authLoading, setAuthLoading] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
   const [openCat,   setOpenCat]   = useState<string | null>(null);
+  const [logoZoom,  setLogoZoom]  = useState(false);
 
   // Logo upload
   const logoInputId = 'bev-logo-input';
@@ -542,19 +554,42 @@ function BeveragesSettings({
               {/* Logo */}
               <SectionBox title="Logo">
                 {bev.logoUrl ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                    <img src={bev.logoUrl} alt="logo" style={{ width: 50, height: 50, objectFit: 'contain', borderRadius: 6, background: 'rgba(255,255,255,0.06)' }} />
-                    <div style={{ flex: 1 }}>
-                      <label htmlFor={logoInputId}
-                        style={{ display: 'block', textAlign: 'center', padding: '5px 0', marginBottom: 4, borderRadius: 6, background: 'rgba(255,255,255,0.07)', border: `1px solid ${border}`, color: 'rgba(255,255,255,0.7)', cursor: 'pointer', fontSize: '0.72rem' }}>
-                        Cambia logo
-                      </label>
-                      <button onClick={() => set('logoUrl', '')}
-                        style={{ display: 'block', width: '100%', padding: '5px 0', borderRadius: 6, background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', color: '#f87171', cursor: 'pointer', fontSize: '0.72rem' }}>
-                        Rimuovi
-                      </button>
-                    </div>
-                  </div>
+                  <>
+                    {/* Anteprima ingrandita (toggle) */}
+                    {logoZoom ? (
+                      <div style={{ marginBottom: 10 }}>
+                        <div style={{ position: 'relative', width: '100%', borderRadius: 8, overflow: 'hidden', background: 'rgba(255,255,255,0.04)', border: `1px solid ${border}`, padding: '12px 0', display: 'flex', justifyContent: 'center' }}>
+                          <img src={bev.logoUrl} alt="logo"
+                            style={{ maxWidth: '100%', maxHeight: 220, objectFit: 'contain', display: 'block' }} />
+                          <button onClick={() => setLogoZoom(false)}
+                            style={{ position: 'absolute', top: 5, right: 5, background: 'rgba(0,0,0,0.55)', border: 'none', borderRadius: '50%', width: 22, height: 22, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.7)' }}>
+                            <X size={11} />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                        {/* Thumbnail — click to zoom */}
+                        <button onClick={() => setLogoZoom(true)} title="Ingrandisci anteprima"
+                          style={{ padding: 0, background: 'rgba(255,255,255,0.06)', border: `1px solid ${border}`, borderRadius: 6, cursor: 'zoom-in', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, overflow: 'hidden' }}>
+                          <img src={bev.logoUrl} alt="logo" style={{ maxWidth: 52, maxHeight: 52, objectFit: 'contain' }} />
+                        </button>
+                        <div style={{ flex: 1 }}>
+                          <label htmlFor={logoInputId}
+                            style={{ display: 'block', textAlign: 'center', padding: '5px 0', marginBottom: 4, borderRadius: 6, background: 'rgba(255,255,255,0.07)', border: `1px solid ${border}`, color: 'rgba(255,255,255,0.7)', cursor: 'pointer', fontSize: '0.72rem' }}>
+                            Cambia logo
+                          </label>
+                          <button onClick={() => set('logoUrl', '')}
+                            style={{ display: 'block', width: '100%', padding: '5px 0', borderRadius: 6, background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', color: '#f87171', cursor: 'pointer', fontSize: '0.72rem' }}>
+                            Rimuovi
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    <Slider label="Dimensione logo" value={bev.logoSize} min={30} max={300} step={4}
+                      display={`${bev.logoSize}px`} onChange={v => set('logoSize', v)} />
+                    <ImageColorExtractor logoUrl={bev.logoUrl} onAssign={assignColor} />
+                  </>
                 ) : (
                   <label htmlFor={logoInputId}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', padding: '10px 0', border: `1px dashed ${border}`, borderRadius: 8, color: 'rgba(255,255,255,0.35)', cursor: 'pointer', fontSize: '0.75rem', marginBottom: 10 }}>
@@ -562,13 +597,6 @@ function BeveragesSettings({
                   </label>
                 )}
                 <input id={logoInputId} type="file" accept="image/*" onChange={handleLogoFile} style={{ display: 'none' }} />
-                {bev.logoUrl && (
-                  <>
-                    <Slider label="Dimensione logo" value={bev.logoSize} min={30} max={180} step={4}
-                      display={`${bev.logoSize}px`} onChange={v => set('logoSize', v)} />
-                    <ImageColorExtractor logoUrl={bev.logoUrl} onAssign={assignColor} />
-                  </>
-                )}
               </SectionBox>
 
               {/* Sfondo & Accento */}

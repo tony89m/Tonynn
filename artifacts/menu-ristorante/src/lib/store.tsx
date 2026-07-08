@@ -116,7 +116,7 @@ export const defaultHomePage: HomePageSettings = {
   enabled: true,
   showLogo: true,
   logoSize: 120,
-  logoGap: 8,
+  logoGap: 0,
   bgImage: { url: '', opacity: 25 },
   buttonSize: 1,
   buttonColor: '',
