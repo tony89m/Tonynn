@@ -12,9 +12,11 @@ interface NavigationProps {
   isHome?: boolean;
   /** true when the current page is the cover page — hides the Sfoglia button (replaced by inline buttons) */
   isCover?: boolean;
+  /** true when arrow buttons should be hidden (e.g. cover/additions pages that use custom navigation) */
+  hideArrows?: boolean;
 }
 
-export function Navigation({ currentPage, totalPages, onNavigate, atBottom, isHome, isCover }: NavigationProps) {
+export function Navigation({ currentPage, totalPages, onNavigate, atBottom, isHome, isCover, hideArrows }: NavigationProps) {
   const { state } = useStore();
   const { scrollDirection } = state.settings;
   const { showArrows, showDots, arrowSize } = state.layout;
@@ -93,8 +95,8 @@ export function Navigation({ currentPage, totalPages, onNavigate, atBottom, isHo
         transform: atBottom ? 'translateY(0)' : 'translateY(8px)',
       }}
     >
-      {/* Prev arrow — only when arrowsVisible */}
-      {arrowsVisible && arrowBtn(handlePrev, PrevIcon, 'Pagina precedente', canGoPrev)}
+      {/* Prev arrow — only when arrowsVisible and arrows not hidden */}
+      {arrowsVisible && !hideArrows && arrowBtn(handlePrev, PrevIcon, 'Pagina precedente', canGoPrev)}
 
       {/* Dots — always visible if showDots (regardless of atBottom) */}
       {showDots && (

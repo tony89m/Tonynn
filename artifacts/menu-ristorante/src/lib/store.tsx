@@ -35,7 +35,7 @@ export interface MenuLabels {
 
 export const defaultLabels: MenuLabels = {
   coverHeading:     'Componi tu il menù',
-  additionsTitle:   'Aggiunte al Menù',
+  additionsTitle:   'Aggiungi al Menù',
   sectionAntipasti: 'Antipasti',
   sectionPrimi:     'Primi',
   sectionSecondi:   'Secondi',

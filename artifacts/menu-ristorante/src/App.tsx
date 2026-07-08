@@ -259,6 +259,7 @@ function AppContent() {
             atBottom={atBottom}
             isHome={allPages[currentPage]?.id === 'home'}
             isCover={allPages[currentPage]?.id === 'cover'}
+            hideArrows={allPages[currentPage]?.id === 'cover' || allPages[currentPage]?.id === 'additions'}
           />
 
           {/* Special page overlay — slides up from bottom, independent of main flow */}
