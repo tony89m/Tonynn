@@ -94,7 +94,7 @@ export function MenuListItem({
       </div>
       {item.description && (
         <div
-          className="pl-6 font-item-desc uppercase tracking-widest leading-relaxed"
+          className="pl-6 font-item-desc leading-relaxed"
           style={{
             fontSize: `${itemDescSize}em`,
             color: 'var(--color-item-desc)',
