@@ -852,7 +852,7 @@ const FONT_GROUPS: {
 
 function TabTesti() {
   const { state, updateSettings } = useStore();
-  const { settings } = state;
+  const { settings, wineList } = state;
 
   const selectStyle = {
     background: '#1a1a1a',
@@ -860,8 +860,57 @@ function TabTesti() {
     color: '#fff',
   };
 
+  const syncWithWineFont = () => {
+    const f = wineList.fontFamily;
+    updateSettings(s => ({
+      ...s,
+      fontHeading:  f,
+      fontTitle:    f,
+      fontItemName: f,
+      fontPrices:   f,
+      fontItemDesc: f,
+      fontBody:     f,
+      fontButtons:  f,
+    }));
+  };
+
+  // Label shown for the wine font in the sync button
+  const wineFontLabel = (() => {
+    const match = wineList.fontFamily.match(/'([^']+)'/);
+    return match ? match[1] : wineList.fontFamily;
+  })();
+
   return (
     <div className="space-y-5 pb-10">
+
+      {/* ── Sincronizza con Carta dei Vini ── */}
+      <div
+        className="rounded-xl p-4 flex flex-col gap-3"
+        style={{ background: '#111', border: '1px solid rgba(255,255,255,0.08)' }}
+      >
+        <div>
+          <p className="text-xs font-semibold text-zinc-300 mb-0.5">Sincronizza font con la Carta dei Vini</p>
+          <p className="text-xs text-zinc-500 leading-relaxed">
+            Applica il font della Carta dei Vini a tutte le sezioni: menù, special, cocktail e bevande.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <div
+            className="flex-1 rounded-lg px-3 py-1.5 text-xs truncate"
+            style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)',
+                     fontFamily: wineList.fontFamily, color: 'var(--color-accent)' }}
+          >
+            {wineFontLabel}
+          </div>
+          <button
+            onClick={syncWithWineFont}
+            className="shrink-0 rounded-lg px-4 py-2 text-xs font-semibold transition-colors"
+            style={{ background: 'var(--color-accent)', color: '#000' }}
+          >
+            Applica a tutto
+          </button>
+        </div>
+      </div>
 
       {/* ── Font per ogni elemento ── */}
       <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
