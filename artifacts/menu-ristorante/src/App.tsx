@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { StoreProvider, useStore } from './lib/store';
 import { PageScrollContext } from './lib/pageScrollContext';
 import { NavigationContext, resolveTargetPage } from './lib/navigationContext';
-import { PageCover, PageMainMenu, PageAdditions, PageAllergens, PageSpecial, PageHome } from './components/Pages';
+import { PageCoverMenu, PageAdditionsAllergens, PageSpecial, PageHome } from './components/Pages';
 import { Navigation } from './components/Navigation';
 import { SettingsPanel } from './components/SettingsPanel';
 import { WineOverlay } from './components/wine/WineOverlay';
@@ -11,10 +11,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronUp, Home, BookOpen, X } from 'lucide-react';
 
 const MAIN_PAGES = [
-  { id: 'cover',     component: PageCover },
-  { id: 'main',      component: PageMainMenu },
-  { id: 'additions', component: PageAdditions },
-  { id: 'allergens', component: PageAllergens },
+  { id: 'cover',     component: PageCoverMenu },
+  { id: 'additions', component: PageAdditionsAllergens },
 ] as const;
 
 const EASING: [number, number, number, number] = [0.22, 1, 0.36, 1];

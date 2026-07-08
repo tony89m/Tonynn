@@ -644,6 +644,251 @@ export function PageAllergens() {
 }
 
 // ---------------------------------------------------------------------------
+// Page — Cover + Menù Principale (merged, single scroll)
+// ---------------------------------------------------------------------------
+export function PageCoverMenu() {
+  const { state } = useStore();
+  const { menu, settings, footerImages, layout } = state;
+  const accent      = settings.accentColor;
+  const hasLogo     = layout.logoPosition !== 'hidden';
+  const reservedTop = hasLogo ? layout.logoSize + 8 : 0;
+  const cardBorder  = coverCardBorderValue(layout, accent);
+  const rootRef     = usePageRootRef();
+  const pt0         = layout.pageText[0];
+  const pt1         = layout.pageText[1];
+
+  const menuPad: React.CSSProperties = {
+    paddingLeft:   `${layout.pagePaddingH}rem`,
+    paddingRight:  `${layout.pagePaddingH}rem`,
+    paddingTop:    `${layout.pagePaddingV}rem`,
+    paddingBottom: `${layout.pagePaddingV + 2}rem`,
+  };
+
+  return (
+    <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative">
+
+      {/* ── COVER (prima schermata) ── */}
+      <div className="relative flex-shrink-0" style={{ minHeight: '100dvh' }}>
+        {hasLogo && (
+          <div
+            className="absolute z-10"
+            style={{
+              top: 20,
+              ...(layout.logoPosition === 'top-left'   && { left: 20 }),
+              ...(layout.logoPosition === 'top-center' && { left: '50%', transform: 'translateX(-50%)' }),
+              ...(layout.logoPosition === 'top-right'  && { right: 20 }),
+            }}
+          >
+            <PageLogo size={layout.logoSize} />
+          </div>
+        )}
+        <div
+          className="flex flex-col items-center justify-center"
+          style={{
+            minHeight:     '100dvh',
+            paddingLeft:   `${layout.pagePaddingH}rem`,
+            paddingRight:  `${layout.pagePaddingH}rem`,
+            paddingTop:    `${reservedTop + (layout.coverLogoGap ?? 0)}px`,
+            paddingBottom: `${layout.pagePaddingV + 1}rem`,
+          }}
+        >
+          <div
+            className="w-full backdrop-blur-sm"
+            style={{
+              maxWidth:     `${layout.coverCardMaxWidth}rem`,
+              padding:      `${layout.coverCardPaddingV}rem ${layout.coverCardPaddingH}rem`,
+              background:   `rgba(0,0,0,${layout.coverCardBgOpacity / 100})`,
+              border:       cardBorder,
+              borderRadius: `${layout.coverCardRadius}px`,
+            }}
+          >
+            <h2
+              className="font-title text-accent uppercase text-center"
+              style={{
+                fontSize:      `${pt0.headingSize * 0.8}em`,
+                letterSpacing: `${layout.headingLetterSpacing}em`,
+                marginBottom:  `${layout.coverCardPaddingV * 0.6}rem`,
+              }}
+            >
+              {menu.labels.coverHeading}
+            </h2>
+            <ul style={{ marginBottom: `${layout.coverCardPaddingV * 0.5}rem` }}>
+              {menu.rules.map((rule, idx) => (
+                <li key={idx} className="flex items-start gap-3" style={{ marginBottom: '0.6em' }}>
+                  <span className="text-accent font-bold shrink-0 text-lg leading-snug">·</span>
+                  <span
+                    className="font-body leading-snug"
+                    style={{ fontSize: `${pt0.itemNameSize * 0.88 * layout.rulesTextSize}em`, opacity: 'var(--text-opacity)' }}
+                  >
+                    {rule}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div
+              className="w-full"
+              style={{
+                height:        1,
+                background:    hexToRgba(accent, layout.accentLineOpacity / 100),
+                marginBottom:  `${layout.coverCardPaddingV * 0.5}rem`,
+              }}
+            />
+            <p
+              className="font-body leading-relaxed text-center whitespace-pre-line"
+              style={{ opacity: 'var(--text-opacity)', fontSize: `${pt0.itemDescSize * 0.9 * layout.rulesTextSize}em` }}
+            >
+              {menu.rulesExplanation}
+            </p>
+          </div>
+        </div>
+        <FooterImages images={footerImages} pageIndex={0} />
+      </div>
+
+      {/* ── Separatore ── */}
+      <div
+        aria-hidden="true"
+        style={{
+          height:     1,
+          background: hexToRgba(accent, layout.accentLineOpacity / 100),
+          margin:     '0 2rem',
+          flexShrink: 0,
+        }}
+      />
+
+      {/* ── MENÙ PRINCIPALE ── */}
+      <div className="flex flex-col relative flex-shrink-0" style={menuPad}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 flex-grow">
+          {/* Colonna sinistra */}
+          <div className="flex flex-col gap-10">
+            <div>
+              <MenuSectionHeading title={menu.labels.sectionAntipasti} pageIndex={1} />
+              {menu.antipasti.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
+            </div>
+            <div>
+              <MenuSectionHeading title={menu.labels.sectionPrimi} pageIndex={1} />
+              {menu.primi.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
+            </div>
+          </div>
+          {/* Colonna destra */}
+          <div className="flex flex-col gap-10">
+            <div>
+              <MenuSectionHeading title={menu.labels.sectionSecondi} pageIndex={1} />
+              {menu.secondi.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
+            </div>
+            {/* Riepilogo prezzi */}
+            <div
+              className="mt-auto"
+              style={{
+                border:       `1px solid ${hexToRgba(accent, layout.frameBorderOpacity / 100)}`,
+                padding:      `${layout.pagePaddingV * 0.6}rem ${layout.pagePaddingH * 0.5}rem`,
+                background:   `rgba(0,0,0,${layout.frameBgOpacity / 100})`,
+                borderRadius: `${layout.frameBorderRadius}px`,
+              }}
+            >
+              <h3
+                className="font-title text-accent uppercase text-center"
+                style={{
+                  fontSize:      `${pt1.headingSize * 0.65}em`,
+                  letterSpacing: `${layout.headingLetterSpacing}em`,
+                  marginBottom:  `${layout.itemGapPx * 0.25}px`,
+                }}
+              >
+                {menu.labels.coverHeading}
+              </h3>
+              <ul className="font-body" style={{ opacity: 'var(--text-opacity)', fontSize: `${pt1.itemDescSize}em` }}>
+                {menu.rules.slice(0, 4).map((rule, idx) => (
+                  <li key={idx} className="flex items-start gap-2" style={{ marginBottom: '0.5em' }}>
+                    <span className="text-accent font-bold shrink-0">·</span>
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+        <FooterImages images={footerImages} pageIndex={1} />
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Page — Aggiunte al Menù + Allergeni (merged, single scroll)
+// ---------------------------------------------------------------------------
+export function PageAdditionsAllergens() {
+  const { state } = useStore();
+  const { menu, settings, footerImages, layout } = state;
+  const accent  = settings.accentColor;
+  const rootRef = usePageRootRef();
+  const pt2     = layout.pageText[2];
+
+  const outerPad: React.CSSProperties = {
+    paddingLeft:   `${layout.pagePaddingH}rem`,
+    paddingRight:  `${layout.pagePaddingH}rem`,
+    paddingTop:    `${layout.pagePaddingV}rem`,
+    paddingBottom: `${layout.pagePaddingV + 2}rem`,
+  };
+
+  return (
+    <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative">
+
+      {/* ── AGGIUNTE (prima schermata) ── */}
+      <div className="flex flex-col flex-shrink-0 relative" style={{ ...outerPad, minHeight: '100dvh' }}>
+        <div className="text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
+          <h1
+            className="font-title text-accent uppercase inline-block"
+            style={{
+              fontSize:      `${pt2.headingSize * 1.1}em`,
+              letterSpacing: `${layout.headingLetterSpacing}em`,
+              borderBottom:  `1px solid ${hexToRgba(accent, layout.accentLineOpacity / 100)}`,
+              paddingBottom: '0.35em',
+              paddingLeft:   `${layout.pagePaddingH * 0.4}rem`,
+              paddingRight:  `${layout.pagePaddingH * 0.4}rem`,
+            }}
+          >
+            {menu.labels.additionsTitle}
+          </h1>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 flex-grow">
+          <div className="flex flex-col gap-10">
+            <div>
+              <MenuSectionHeading title={menu.labels.sectionContorni} pageIndex={2} />
+              {menu.contorni.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
+            </div>
+            <div>
+              <MenuSectionHeading title={menu.labels.sectionMenuBaby} pageIndex={2} />
+              {menu.menuBaby.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
+            </div>
+          </div>
+          <div className="flex flex-col">
+            <MenuSectionHeading title={menu.labels.sectionDessert} pageIndex={2} />
+            {menu.dessert.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
+          </div>
+        </div>
+        <FooterImages images={footerImages} pageIndex={2} />
+      </div>
+
+      {/* ── Separatore ── */}
+      <div
+        aria-hidden="true"
+        style={{
+          height:     1,
+          background: hexToRgba(accent, layout.accentLineOpacity / 100),
+          margin:     '0 2rem',
+          flexShrink: 0,
+        }}
+      />
+
+      {/* ── ALLERGENI ── */}
+      <div className="flex flex-col relative flex-shrink-0" style={outerPad}>
+        <AllergenGrid accent={accent} />
+        <FooterImages images={footerImages} pageIndex={3} />
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Page 3 (overlay) — Special Menu
 // ---------------------------------------------------------------------------
 export function PageSpecial() {

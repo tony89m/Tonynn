@@ -44,12 +44,22 @@ export function useOpenBeverages(): () => void {
  * The ordered list of main page IDs (not including home or special).
  * Special is now an overlay, not part of the main navigation flow.
  */
-export const MAIN_PAGE_IDS = ['cover', 'main', 'additions', 'allergens'] as const;
+// After merging: cover+main → one page, additions+allergens → one page.
+// 'main' and 'allergens' are kept as aliases for backward compat with home buttons.
+export const MAIN_PAGE_IDS = ['cover', 'additions'] as const;
 export type MainPageId = typeof MAIN_PAGE_IDS[number];
 
 /** Resolve a targetPageId to an absolute page index. Returns -1 if unknown. */
 export function resolveTargetPage(targetPageId: string, homeEnabled: boolean): number {
   const offset = homeEnabled ? 1 : 0;
-  const idx = (MAIN_PAGE_IDS as readonly string[]).indexOf(targetPageId);
+  // Alias old IDs to their merged page
+  const idMap: Record<string, string> = {
+    cover:     'cover',
+    main:      'cover',      // merged into the cover page
+    additions: 'additions',
+    allergens: 'additions',  // merged into the additions page
+  };
+  const mapped = idMap[targetPageId] ?? targetPageId;
+  const idx = (MAIN_PAGE_IDS as readonly string[]).indexOf(mapped);
   return idx >= 0 ? idx + offset : -1;
 }
