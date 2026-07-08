@@ -784,6 +784,9 @@ interface StoreContextType {
   resetToDefaults: () => void;
   /** Call with the admin password on login; null on logout. */
   setAdminPassword: (pw: string | null) => void;
+  /** Signal that the admin settings panel is open (true) or closed (false).
+   *  Blocks all background fetches while open so polling never overwrites edits. */
+  setAdminPanelOpen: (open: boolean) => void;
   /** Explicitly push current state to the server. Throws on failure. */
   saveToServer: () => Promise<void>;
 }
@@ -1102,6 +1105,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
    * Reset to 0 after every successful save so polling resumes normally.
    */
   const lastLocalEditRef  = useRef<number>(0);
+  /**
+   * True while the admin settings panel is open.
+   * All background fetches (poll + visibility-change) are blocked while this
+   * is set, so no server update can overwrite in-progress edits regardless of
+   * how long the admin spends between keystrokes.
+   */
+  const adminPanelOpenRef = useRef<boolean>(false);
 
   // Keep stateRef current so saveToServer can read it without a closure dep
   useEffect(() => { stateRef.current = state; }, [state]);
@@ -1112,8 +1122,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .then(r => { if (!r.ok) throw new Error('no data'); return r.json(); })
       .then((data: Record<string, unknown> | null) => {
         if (data && typeof data === 'object') {
-          // Guard: skip if the user has edited locally in the last 60 s.
-          // This prevents the poll from wiping in-progress unsaved changes.
+          // Guard 1: never overwrite state while the admin settings panel is open.
+          // This is the primary protection — no timing window, covers all fields.
+          if (adminPanelOpenRef.current) return;
+          // Guard 2: skip if the user has edited locally in the last 60 s.
+          // Protects the brief window after the panel closes before the next save.
           if (Date.now() - lastLocalEditRef.current < 60_000) return;
           setState(parseRawState(data));
         }
@@ -1190,6 +1203,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  /** Signal that the admin settings panel is open/closed.
+   *  While open, all background fetches are blocked so in-progress edits
+   *  are never overwritten by the 30 s poll or a visibility-change refetch.
+   */
+  const setAdminPanelOpen = useCallback((open: boolean) => {
+    adminPanelOpenRef.current = open;
+  }, []);
+
   /** Store the admin password so saveToServer can use it. */
   const setAdminPassword = useCallback((pw: string | null) => {
     adminPasswordRef.current = pw;
@@ -1237,7 +1258,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [postToServer]);
 
   return (
-    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, updateWineList, saveWineListToServer, updateBeverages, saveBeveragesToServer, resetToDefaults, setAdminPassword, saveToServer }}>
+    <StoreContext.Provider value={{ state, updateMenu, updateSettings, updateFooterImages, updateLayout, updateHomePage, updateWineList, saveWineListToServer, updateBeverages, saveBeveragesToServer, resetToDefaults, setAdminPassword, setAdminPanelOpen, saveToServer }}>
       {children}
     </StoreContext.Provider>
   );

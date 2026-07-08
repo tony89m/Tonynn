@@ -27,7 +27,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 // SettingsPanel — gear button + slide-in panel
 // ---------------------------------------------------------------------------
 export function SettingsPanel() {
-  const { setAdminPassword, saveToServer } = useStore();
+  const { setAdminPassword, setAdminPanelOpen, saveToServer } = useStore();
   const [isOpen, setIsOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
@@ -35,8 +35,13 @@ export function SettingsPanel() {
   const [authLoading, setAuthLoading] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
 
+  // Defensive cleanup: ensure polling is never permanently blocked if the
+  // component unmounts without going through handleClose (e.g. future refactors).
+  useEffect(() => () => { setAdminPanelOpen(false); }, [setAdminPanelOpen]);
+
   const handleOpen = () => setIsOpen(true);
   const handleClose = () => {
+    setAdminPanelOpen(false); // resume background polling
     setAdminPassword(null);
     setIsOpen(false);
     setIsAuthenticated(false);
@@ -67,6 +72,7 @@ export function SettingsPanel() {
         headers: { 'X-Admin-Password': password },
       });
       if (r.ok) {
+        setAdminPanelOpen(true); // block background polling while editing
         setAdminPassword(password);
         setIsAuthenticated(true);
       } else {
