@@ -10,9 +10,11 @@ interface NavigationProps {
   atBottom: boolean;
   /** true when the current page is the home/landing page — hides all navigation */
   isHome?: boolean;
+  /** true when the current page is the cover page — hides the Sfoglia button (replaced by inline buttons) */
+  isCover?: boolean;
 }
 
-export function Navigation({ currentPage, totalPages, onNavigate, atBottom, isHome }: NavigationProps) {
+export function Navigation({ currentPage, totalPages, onNavigate, atBottom, isHome, isCover }: NavigationProps) {
   const { state } = useStore();
   const { scrollDirection } = state.settings;
   const { showArrows, showDots, arrowSize } = state.layout;
@@ -117,8 +119,8 @@ export function Navigation({ currentPage, totalPages, onNavigate, atBottom, isHo
       )}
 
       {/* Sfoglia button — replaces the next arrow; visible when at bottom and can go forward.
-          Hidden on page 0 (home/landing page). */}
-      {atBottom && canGoNext && currentPage > 0 && (
+          Hidden on page 0 (home/landing page) and on the cover page (replaced by inline buttons). */}
+      {atBottom && canGoNext && currentPage > 0 && !isCover && (
         <button
           onClick={handleNext}
           aria-label="Pagina successiva"

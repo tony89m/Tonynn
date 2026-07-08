@@ -258,6 +258,7 @@ function AppContent() {
             onNavigate={navigateTo}
             atBottom={atBottom}
             isHome={allPages[currentPage]?.id === 'home'}
+            isCover={allPages[currentPage]?.id === 'cover'}
           />
 
           {/* Special page overlay — slides up from bottom, independent of main flow */}

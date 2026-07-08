@@ -649,13 +649,36 @@ export function PageAllergens() {
 export function PageCoverMenu() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
-  const accent      = settings.accentColor;
-  const hasLogo     = layout.logoPosition !== 'hidden';
-  const reservedTop = hasLogo ? layout.logoSize + 8 : 0;
-  const cardBorder  = coverCardBorderValue(layout, accent);
-  const rootRef     = usePageRootRef();
-  const pt0         = layout.pageText[0];
-  const pt1         = layout.pageText[1];
+  const accent           = settings.accentColor;
+  const hasLogo          = layout.logoPosition !== 'hidden';
+  const reservedTop      = hasLogo ? layout.logoSize + 8 : 0;
+  const cardBorder       = coverCardBorderValue(layout, accent);
+  const rootRef          = usePageRootRef();
+  const pt0              = layout.pageText[0];
+  const pt1              = layout.pageText[1];
+  const navigateTo       = useNavigateTo();
+  const openSpecial      = useOpenSpecial();
+  const homePageEnabled  = state.homePage.enabled;
+
+  const coverNavBtnStyle: React.CSSProperties = {
+    height:          44,
+    padding:         '0 1.4rem',
+    borderRadius:    22,
+    border:          'rgba(var(--color-accent-rgb,212,168,67),0.38) 1px solid',
+    background:      'rgba(0,0,0,0.38)',
+    backdropFilter:  'blur(10px)',
+    display:         'flex',
+    alignItems:      'center',
+    justifyContent:  'center',
+    cursor:          'pointer',
+    transition:      'background 0.2s, transform 0.2s',
+    letterSpacing:   '0.18em',
+    fontSize:        '0.7rem',
+    color:           'var(--color-accent)',
+    fontFamily:      'var(--app-font-buttons, var(--app-font-heading, serif))',
+    textTransform:   'uppercase',
+    whiteSpace:      'nowrap',
+  };
 
   const menuPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
@@ -741,6 +764,41 @@ export function PageCoverMenu() {
             </p>
           </div>
         </div>
+        {/* ── Pulsanti cover: Aggiunte al Menù + Special ── */}
+        <div
+          className="absolute left-1/2 -translate-x-1/2 flex gap-4 z-10"
+          style={{ bottom: '4.5rem' }}
+        >
+          <button
+            onClick={() => navigateTo(resolveTargetPage('additions', homePageEnabled))}
+            style={coverNavBtnStyle}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.05)';
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
+            }}
+          >
+            {menu.labels.additionsTitle}
+          </button>
+          <button
+            onClick={openSpecial}
+            style={coverNavBtnStyle}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.05)';
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
+            }}
+          >
+            {menu.labels.specialTitle}&nbsp;{menu.labels.specialSubtitle}
+          </button>
+        </div>
+
         <FooterImages images={footerImages} pageIndex={0} />
       </div>
 
