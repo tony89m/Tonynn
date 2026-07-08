@@ -764,41 +764,6 @@ export function PageCoverMenu() {
             </p>
           </div>
         </div>
-        {/* ── Pulsanti cover: Aggiunte al Menù + Special ── */}
-        <div
-          className="absolute left-1/2 -translate-x-1/2 flex gap-4 z-10"
-          style={{ bottom: '4.5rem' }}
-        >
-          <button
-            onClick={() => navigateTo(resolveTargetPage('additions', homePageEnabled))}
-            style={coverNavBtnStyle}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
-              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.05)';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
-              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
-            }}
-          >
-            {menu.labels.additionsTitle}
-          </button>
-          <button
-            onClick={openSpecial}
-            style={coverNavBtnStyle}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
-              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.05)';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
-              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
-            }}
-          >
-            {menu.labels.specialTitle}&nbsp;{menu.labels.specialSubtitle}
-          </button>
-        </div>
-
         <FooterImages images={footerImages} pageIndex={0} />
       </div>
 
@@ -864,6 +829,42 @@ export function PageCoverMenu() {
             </div>
           </div>
         </div>
+
+        {/* ── Pulsanti fondo menù principale: Aggiunte al Menù + Special ── */}
+        <div
+          className="flex justify-center gap-4"
+          style={{ marginTop: `${layout.pagePaddingV}rem` }}
+        >
+          <button
+            onClick={() => navigateTo(resolveTargetPage('additions', homePageEnabled))}
+            style={coverNavBtnStyle}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.05)';
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
+            }}
+          >
+            {menu.labels.additionsTitle}
+          </button>
+          <button
+            onClick={openSpecial}
+            style={coverNavBtnStyle}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
+              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.05)';
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.38)';
+              (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
+            }}
+          >
+            {menu.labels.specialTitle}&nbsp;{menu.labels.specialSubtitle}
+          </button>
+        </div>
+
         <FooterImages images={footerImages} pageIndex={1} />
       </div>
     </div>
