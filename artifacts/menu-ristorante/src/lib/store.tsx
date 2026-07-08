@@ -557,7 +557,7 @@ const defaultSettings: SettingsData = {
   fontSizeMultiplier: 1,
   fontHeadingItalic:   false,
   fontTitleItalic:     false,
-  fontItemNameItalic:  false,
+  fontItemNameItalic:  true,
   fontPricesItalic:    false,
   fontItemDescItalic:  false,
   fontBodyItalic:      false,
@@ -1010,6 +1010,11 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
     };
   })();
 
+  // ── v6→v7: enable italic for item names (cascades to descriptions) ──────────
+  if (((parsed._schemaVer as number) ?? 0) < 7) {
+    result.settings.fontItemNameItalic = true;
+  }
+
   // ── v5→v6: ensure btn_drinks is visible as "Cocktail & Bevande" ──────────
   if (((parsed._schemaVer as number) ?? 0) < 6) {
     const drinksIdx = result.homePage.buttons.findIndex(b => b.targetPageId === 'beverages');
@@ -1063,21 +1068,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--color-text', s.textColor);
     root.style.setProperty('--text-opacity', String(s.textOpacity / 100));
     root.style.setProperty('--color-item-name', s.itemNameColor || s.textColor);
-    root.style.setProperty('--color-item-desc', s.descColor     || s.textColor);
+    root.style.setProperty('--color-item-desc', s.itemNameColor || s.textColor);
     root.style.setProperty('--color-price',     s.priceColor    || s.accentColor);
     root.style.setProperty('--color-category',  s.categoryColor || s.accentColor);
     root.style.setProperty('--app-font-heading',   s.fontHeading);
     root.style.setProperty('--app-font-title',     s.fontTitle    ?? s.fontHeading);
     root.style.setProperty('--app-font-item-name', s.fontItemName ?? s.fontHeading);
     root.style.setProperty('--app-font-prices',    s.fontPrices   ?? s.fontHeading);
-    root.style.setProperty('--app-font-item-desc', s.fontItemDesc ?? s.fontBody);
+    root.style.setProperty('--app-font-item-desc', s.fontItemName ?? s.fontHeading);
     root.style.setProperty('--app-font-body',      s.fontBody);
     root.style.setProperty('--app-font-buttons',   s.fontButtons  ?? s.fontHeading);
     root.style.setProperty('--app-font-heading-style',   s.fontHeadingItalic   ? 'italic' : 'normal');
     root.style.setProperty('--app-font-title-style',     s.fontTitleItalic     ? 'italic' : 'normal');
     root.style.setProperty('--app-font-item-name-style', s.fontItemNameItalic  ? 'italic' : 'normal');
     root.style.setProperty('--app-font-prices-style',    s.fontPricesItalic    ? 'italic' : 'normal');
-    root.style.setProperty('--app-font-item-desc-style', s.fontItemDescItalic  ? 'italic' : 'normal');
+    root.style.setProperty('--app-font-item-desc-style', s.fontItemNameItalic  ? 'italic' : 'normal');
     root.style.setProperty('--app-font-body-style',      s.fontBodyItalic      ? 'italic' : 'normal');
     root.style.setProperty('--app-font-buttons-style',   s.fontButtonsItalic   ? 'italic' : 'normal');
     root.style.setProperty('--font-size-multiplier', String(s.fontSizeMultiplier));
@@ -1157,7 +1162,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // ── Persist to localStorage on every change (crash recovery / fast load) ──
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 6 }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 7 }));
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }
@@ -1230,7 +1235,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   /** Explicitly push current state to the server. Throws on failure. */
   const saveToServer = useCallback(async (): Promise<void> => {
-    await postToServer(JSON.stringify({ ...stateRef.current, _schemaVer: 6 }));
+    await postToServer(JSON.stringify({ ...stateRef.current, _schemaVer: 7 }));
     lastLocalEditRef.current = 0; // allow polling to resume now that state is saved
   }, [postToServer]);
 
@@ -1239,7 +1244,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
    * Uses the caller-supplied `updated` object so there is no stateRef timing dependency.
    */
   const saveWineListToServer = useCallback(async (updated: WineListState): Promise<void> => {
-    const merged = { ...stateRef.current, wineList: updated, _schemaVer: 6 };
+    const merged = { ...stateRef.current, wineList: updated, _schemaVer: 7 };
     await postToServer(JSON.stringify(merged));
     lastLocalEditRef.current = 0;
     setState(prev => ({ ...prev, wineList: updated }));
@@ -1251,7 +1256,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const saveBeveragesToServer = useCallback(async (updated: BeveragesState): Promise<void> => {
-    const merged = { ...stateRef.current, beverages: updated, _schemaVer: 6 };
+    const merged = { ...stateRef.current, beverages: updated, _schemaVer: 7 };
     await postToServer(JSON.stringify(merged));
     lastLocalEditRef.current = 0;
     setState(prev => ({ ...prev, beverages: updated }));

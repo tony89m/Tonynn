@@ -131,16 +131,15 @@ function extractColorsFromDataUrl(dataUrl: string): Promise<string[]> {
 }
 
 // Narrowed union so assignColor only accepts actual color string fields
-type BevColorField = 'bgColor' | 'accentColor' | 'titleColor' | 'categoryColor' | 'itemNameColor' | 'priceColor' | 'descColor';
+type BevColorField = 'bgColor' | 'accentColor' | 'titleColor' | 'categoryColor' | 'itemNameColor' | 'priceColor';
 
 const COLOR_TARGETS: { key: BevColorField; label: string }[] = [
   { key: 'bgColor',       label: 'Sfondo' },
   { key: 'accentColor',   label: 'Accento' },
   { key: 'titleColor',    label: 'Titolo' },
   { key: 'categoryColor', label: 'Categoria' },
-  { key: 'itemNameColor', label: 'Nome' },
+  { key: 'itemNameColor', label: 'Nome / Desc.' },
   { key: 'priceColor',    label: 'Prezzo' },
-  { key: 'descColor',     label: 'Desc.' },
 ];
 
 function ImageColorExtractor({
@@ -378,9 +377,9 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
                 borderBottom: `1px solid rgba(255,255,255,0.06)`,
               }}>
                 <div style={{ flex: 1 }}>
-                  <span style={{ fontFamily: bev.itemNameFont || 'inherit', fontSize: `${bev.itemNameSize}rem`, color: bev.itemNameColor, fontWeight: 500 }}>{item.name}</span>
+                  <span style={{ fontFamily: bev.itemNameFont || 'inherit', fontSize: `${bev.itemNameSize}rem`, color: bev.itemNameColor, fontWeight: 500, fontStyle: 'var(--app-font-item-name-style, normal)' as React.CSSProperties['fontStyle'] }}>{item.name}</span>
                   {item.description && (
-                    <div style={{ fontFamily: bev.descFont || 'inherit', fontSize: `${bev.descSize}rem`, color: bev.descColor, marginTop: 2, lineHeight: 1.45 }}>{item.description}</div>
+                    <div style={{ fontFamily: bev.itemNameFont || 'inherit', fontSize: `${bev.descSize}rem`, color: bev.itemNameColor, marginTop: 2, lineHeight: 1.45, fontStyle: 'var(--app-font-item-name-style, normal)' as React.CSSProperties['fontStyle'] }}>{item.description}</div>
                   )}
                 </div>
                 {item.price && (
@@ -639,11 +638,9 @@ function BeveragesSettings({
 
                 <div style={{ height: 1, background: 'rgba(255,255,255,0.07)', margin: '10px 0' }} />
 
-                {/* Descrizione */}
+                {/* Descrizione — eredita font e colore dal nome portata */}
                 <p style={{ fontSize: '0.68rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 6 }}>Descrizione</p>
-                <FontRow  label="Font"       value={bev.descFont      || 'inherit'}                       onChange={v => set('descFont', v)} />
                 <Slider   label="Dimensione" value={bev.descSize}     min={0.5} max={1.4} step={0.02} display={`${bev.descSize.toFixed(2)}rem`}     onChange={v => set('descSize', v)} />
-                <ColorRow label="Colore"     value={bev.descColor}    onChange={v => set('descColor', v)} />
               </SectionBox>
 
               {/* ── CATEGORIE E BEVANDE ── */}

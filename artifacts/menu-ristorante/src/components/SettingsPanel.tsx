@@ -790,21 +790,6 @@ function TabGenerale() {
               </button>
             )}
           </Field>
-          <Field label="Descrizioni">
-            <ColorPicker
-              value={settings.descColor || settings.textColor}
-              onChange={v => updateSettings(s => ({ ...s, descColor: v }))}
-              label="Descrizioni delle portate"
-            />
-            {settings.descColor && (
-              <button
-                onClick={() => updateSettings(s => ({ ...s, descColor: '' }))}
-                className="mt-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
-              >
-                ↩ Reimposta
-              </button>
-            )}
-          </Field>
         </div>
         <div className="grid grid-cols-2 gap-5 pt-2">
           <Field label="Prezzi">
@@ -941,7 +926,6 @@ const FONT_GROUPS: {
   { label: 'Titoli pagina',         key: 'fontTitle',    italicKey: 'fontTitleItalic',     preview: 'Componi tu il Menù',                       previewClass: 'uppercase tracking-wider' },
   { label: 'Nomi piatti',           key: 'fontItemName', italicKey: 'fontItemNameItalic',  preview: 'Salmone gravlax al lime',                  previewClass: 'font-semibold tracking-wide' },
   { label: 'Prezzi',                key: 'fontPrices',   italicKey: 'fontPricesItalic',    preview: '12€ · 18€ · 24€',                         previewClass: 'font-bold tracking-wide' },
-  { label: 'Descrizioni piatti',    key: 'fontItemDesc', italicKey: 'fontItemDescItalic',  preview: 'con burrata, pomodorini e basilico fresco', previewClass: 'text-xs' },
   { label: 'Testo corpo / regole',  key: 'fontBody',     italicKey: 'fontBodyItalic',      preview: '45€ con 3 portate — bevande escluse',      previewClass: '' },
   { label: 'Pulsanti navigazione',  key: 'fontButtons',  italicKey: 'fontButtonsItalic',   preview: 'Menù · Sfoglia · Carta dei Vini',          previewClass: 'uppercase tracking-widest' },
 ];
