@@ -64,6 +64,154 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
   );
 }
 
+// ── Font selector ──────────────────────────────────────────────────────────
+const FONT_OPTIONS: { value: string; label: string }[] = [
+  { value: 'inherit',                              label: 'Eredita dal menù' },
+  { value: 'var(--app-font-title, serif)',        label: 'Titolo menù' },
+  { value: 'var(--app-font-heading, serif)',       label: 'Intestazione menù' },
+  { value: 'var(--app-font-body, sans-serif)',     label: 'Corpo menù' },
+  { value: 'var(--app-font-prices, serif)',        label: 'Prezzi menù' },
+  { value: 'var(--app-font-buttons, sans-serif)',  label: 'Pulsanti menù' },
+  { value: 'serif',                                label: 'Serif generico' },
+  { value: 'sans-serif',                           label: 'Sans-serif generico' },
+  { value: 'monospace',                            label: 'Monospace' },
+];
+
+function FontRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const selectStyle: React.CSSProperties = {
+    width: '100%', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
+    borderRadius: 6, padding: '5px 8px', color: '#fff', fontSize: '0.75rem', outline: 'none', cursor: 'pointer',
+  };
+  return (
+    <Row label={label}>
+      <select value={value} onChange={e => onChange(e.target.value)} style={selectStyle}>
+        {FONT_OPTIONS.map(o => (
+          <option key={o.value} value={o.value} style={{ background: '#1f2937', color: '#fff' }}>{o.label}</option>
+        ))}
+      </select>
+    </Row>
+  );
+}
+
+// ── Canvas-based image color extractor ────────────────────────────────────
+function extractColorsFromDataUrl(dataUrl: string): Promise<string[]> {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 80;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { resolve([]); return; }
+      ctx.drawImage(img, 0, 0, size, size);
+      const { data } = ctx.getImageData(0, 0, size, size);
+      const buckets: Record<string, number> = {};
+      for (let i = 0; i < data.length; i += 4) {
+        const a = data[i + 3];
+        if (a < 80) continue; // skip near-transparent
+        // Quantise to 24-steps so similar colours merge
+        const r = Math.round(data[i]     / 24) * 24;
+        const g = Math.round(data[i + 1] / 24) * 24;
+        const b = Math.round(data[i + 2] / 24) * 24;
+        const key = `${r},${g},${b}`;
+        buckets[key] = (buckets[key] || 0) + 1;
+      }
+      const top = Object.entries(buckets)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([k]) => {
+          const [r, g, b] = k.split(',').map(Number);
+          return '#' + [r, g, b].map(n => Math.min(255, n).toString(16).padStart(2, '0')).join('');
+        });
+      resolve(top);
+    };
+    img.onerror = () => resolve([]);
+    img.src = dataUrl;
+  });
+}
+
+// Narrowed union so assignColor only accepts actual color string fields
+type BevColorField = 'bgColor' | 'accentColor' | 'titleColor' | 'categoryColor' | 'itemNameColor' | 'priceColor' | 'descColor';
+
+const COLOR_TARGETS: { key: BevColorField; label: string }[] = [
+  { key: 'bgColor',       label: 'Sfondo' },
+  { key: 'accentColor',   label: 'Accento' },
+  { key: 'titleColor',    label: 'Titolo' },
+  { key: 'categoryColor', label: 'Categoria' },
+  { key: 'itemNameColor', label: 'Nome' },
+  { key: 'priceColor',    label: 'Prezzo' },
+  { key: 'descColor',     label: 'Desc.' },
+];
+
+function ImageColorExtractor({
+  logoUrl, onAssign,
+}: { logoUrl: string; onAssign: (color: string, field: BevColorField) => void }) {
+  const [colors,   setColors]   = useState<string[]>([]);
+  const [loading,  setLoading]  = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const extract = async () => {
+    setLoading(true); setSelected(null);
+    const c = await extractColorsFromDataUrl(logoUrl);
+    setColors(c);
+    setLoading(false);
+  };
+
+  const btnBase: React.CSSProperties = {
+    padding: '4px 8px', borderRadius: 5, border: '1px solid rgba(255,255,255,0.14)',
+    background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.75)',
+    cursor: 'pointer', fontSize: '0.68rem',
+  };
+
+  return (
+    <div style={{ marginTop: 10 }}>
+      <button
+        onClick={extract} disabled={loading}
+        style={{ ...btnBase, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '6px 0', opacity: loading ? 0.6 : 1 }}
+      >
+        <ImageIcon size={12} />
+        {loading ? 'Estrazione in corso…' : 'Cattura colori dall\'immagine'}
+      </button>
+
+      {colors.length > 0 && (
+        <div style={{ marginTop: 8 }}>
+          {/* Swatches */}
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            {colors.map(c => (
+              <button key={c} onClick={() => setSelected(selected === c ? null : c)} title={c}
+                style={{
+                  width: 28, height: 28, borderRadius: 5, background: c, cursor: 'pointer', flexShrink: 0,
+                  border: selected === c ? '2px solid #fff' : '2px solid rgba(255,255,255,0.15)',
+                  boxShadow: selected === c ? `0 0 0 1px ${c}` : 'none',
+                  transition: 'border 0.12s',
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Field assignment */}
+          {selected && (
+            <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 7, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                <div style={{ width: 16, height: 16, borderRadius: 3, background: selected, flexShrink: 0 }} />
+                <span style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.5)' }}>Assegna a…</span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                {COLOR_TARGETS.map(t => (
+                  <button key={t.key} onClick={() => { onAssign(selected, t.key); setSelected(null); }}
+                    style={{ ...btnBase, fontSize: '0.67rem' }}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TextInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
@@ -179,7 +327,7 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
         )}
         <div style={{ width: 40, height: 1, background: accent, margin: '0 auto 1.2rem', opacity: 0.6 }} />
         <h1 style={{
-          fontFamily: 'var(--app-font-title, serif)',
+          fontFamily: bev.titleFont || 'var(--app-font-title, serif)',
           fontSize: `${bev.titleSize}rem`,
           color: bev.titleColor,
           fontWeight: 400,
@@ -200,7 +348,7 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '0.8rem' }}>
               <div style={{ width: 18, height: 1, background: accent, opacity: 0.5 }} />
               <h3 style={{
-                fontFamily: 'var(--app-font-heading, serif)',
+                fontFamily: bev.categoryFont || 'var(--app-font-heading, serif)',
                 fontSize: `${bev.categorySize}rem`,
                 color: bev.categoryColor,
                 letterSpacing: '0.25em',
@@ -219,14 +367,14 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
                 borderBottom: `1px solid rgba(255,255,255,0.06)`,
               }}>
                 <div style={{ flex: 1 }}>
-                  <span style={{ fontSize: `${bev.itemNameSize}rem`, color: bev.itemNameColor, fontWeight: 500 }}>{item.name}</span>
+                  <span style={{ fontFamily: bev.itemNameFont || 'inherit', fontSize: `${bev.itemNameSize}rem`, color: bev.itemNameColor, fontWeight: 500 }}>{item.name}</span>
                   {item.description && (
-                    <div style={{ fontSize: `${bev.descSize}rem`, color: bev.descColor, marginTop: 2, lineHeight: 1.45 }}>{item.description}</div>
+                    <div style={{ fontFamily: bev.descFont || 'inherit', fontSize: `${bev.descSize}rem`, color: bev.descColor, marginTop: 2, lineHeight: 1.45 }}>{item.description}</div>
                   )}
                 </div>
                 {item.price && (
                   <span style={{
-                    fontFamily: 'var(--app-font-prices, serif)',
+                    fontFamily: bev.priceFont || 'var(--app-font-prices, serif)',
                     fontSize: `${bev.priceSize}rem`,
                     color: bev.priceColor,
                     whiteSpace: 'nowrap',
@@ -291,6 +439,7 @@ function BeveragesSettings({
   };
 
   const set = <K extends keyof BeveragesState>(k: K, v: BeveragesState[K]) => onChange({ ...bev, [k]: v });
+  const assignColor = (color: string, field: BevColorField) => set(field, color);
 
   // Category CRUD
   const addCat = () => {
@@ -414,33 +563,59 @@ function BeveragesSettings({
                 )}
                 <input id={logoInputId} type="file" accept="image/*" onChange={handleLogoFile} style={{ display: 'none' }} />
                 {bev.logoUrl && (
-                  <Slider label="Dimensione logo" value={bev.logoSize} min={30} max={180} step={4}
-                    display={`${bev.logoSize}px`} onChange={v => set('logoSize', v)} />
+                  <>
+                    <Slider label="Dimensione logo" value={bev.logoSize} min={30} max={180} step={4}
+                      display={`${bev.logoSize}px`} onChange={v => set('logoSize', v)} />
+                    <ImageColorExtractor logoUrl={bev.logoUrl} onAssign={assignColor} />
+                  </>
                 )}
               </SectionBox>
 
-              {/* Aspetto */}
+              {/* Sfondo & Accento */}
               <SectionBox title="Sfondo & Accento">
-                <ColorRow label="Sfondo"   value={bev.bgColor}     onChange={v => set('bgColor', v)} />
-                <ColorRow label="Accento"  value={bev.accentColor} onChange={v => set('accentColor', v)} />
-                <ColorRow label="Titolo"   value={bev.titleColor}  onChange={v => set('titleColor', v)} />
+                <ColorRow label="Sfondo"  value={bev.bgColor}     onChange={v => set('bgColor', v)} />
+                <ColorRow label="Accento" value={bev.accentColor} onChange={v => set('accentColor', v)} />
               </SectionBox>
 
-              {/* Colori lista */}
-              <SectionBox title="Colori lista">
-                <ColorRow label="Categoria" value={bev.categoryColor} onChange={v => set('categoryColor', v)} />
-                <ColorRow label="Nome"       value={bev.itemNameColor} onChange={v => set('itemNameColor', v)} />
-                <ColorRow label="Prezzo"     value={bev.priceColor}    onChange={v => set('priceColor', v)} />
-                <ColorRow label="Desc."      value={bev.descColor}     onChange={v => set('descColor', v)} />
-              </SectionBox>
+              {/* Testi — font + dimensione + colore per elemento */}
+              <SectionBox title="Testi">
+                {/* Titolo */}
+                <p style={{ fontSize: '0.68rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 6 }}>Titolo</p>
+                <FontRow  label="Font"       value={bev.titleFont    || 'var(--app-font-title, serif)'}   onChange={v => set('titleFont', v)} />
+                <Slider   label="Dimensione" value={bev.titleSize}    min={1.0} max={4.0} step={0.1}  display={`${bev.titleSize.toFixed(1)}rem`}   onChange={v => set('titleSize', v)} />
+                <ColorRow label="Colore"     value={bev.titleColor}   onChange={v => set('titleColor', v)} />
 
-              {/* Dimensioni */}
-              <SectionBox title="Dimensioni testo">
-                <Slider label="Titolo"     value={bev.titleSize}    min={1.0} max={4.0} step={0.1}  display={`${bev.titleSize.toFixed(1)}rem`}    onChange={v => set('titleSize', v)} />
-                <Slider label="Categoria"  value={bev.categorySize} min={0.5} max={1.6} step={0.02} display={`${bev.categorySize.toFixed(2)}rem`}  onChange={v => set('categorySize', v)} />
-                <Slider label="Nome"       value={bev.itemNameSize} min={0.6} max={2.0} step={0.02} display={`${bev.itemNameSize.toFixed(2)}rem`}  onChange={v => set('itemNameSize', v)} />
-                <Slider label="Prezzo"     value={bev.priceSize}    min={0.6} max={2.0} step={0.02} display={`${bev.priceSize.toFixed(2)}rem`}     onChange={v => set('priceSize', v)} />
-                <Slider label="Desc."      value={bev.descSize}     min={0.5} max={1.4} step={0.02} display={`${bev.descSize.toFixed(2)}rem`}      onChange={v => set('descSize', v)} />
+                <div style={{ height: 1, background: 'rgba(255,255,255,0.07)', margin: '10px 0' }} />
+
+                {/* Categoria */}
+                <p style={{ fontSize: '0.68rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 6 }}>Categoria</p>
+                <FontRow  label="Font"       value={bev.categoryFont  || 'var(--app-font-heading, serif)'} onChange={v => set('categoryFont', v)} />
+                <Slider   label="Dimensione" value={bev.categorySize} min={0.5} max={1.6} step={0.02} display={`${bev.categorySize.toFixed(2)}rem`} onChange={v => set('categorySize', v)} />
+                <ColorRow label="Colore"     value={bev.categoryColor} onChange={v => set('categoryColor', v)} />
+
+                <div style={{ height: 1, background: 'rgba(255,255,255,0.07)', margin: '10px 0' }} />
+
+                {/* Nome bevanda */}
+                <p style={{ fontSize: '0.68rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 6 }}>Nome bevanda</p>
+                <FontRow  label="Font"       value={bev.itemNameFont  || 'inherit'}                       onChange={v => set('itemNameFont', v)} />
+                <Slider   label="Dimensione" value={bev.itemNameSize} min={0.6} max={2.0} step={0.02} display={`${bev.itemNameSize.toFixed(2)}rem`} onChange={v => set('itemNameSize', v)} />
+                <ColorRow label="Colore"     value={bev.itemNameColor} onChange={v => set('itemNameColor', v)} />
+
+                <div style={{ height: 1, background: 'rgba(255,255,255,0.07)', margin: '10px 0' }} />
+
+                {/* Prezzo */}
+                <p style={{ fontSize: '0.68rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 6 }}>Prezzo</p>
+                <FontRow  label="Font"       value={bev.priceFont     || 'var(--app-font-prices, serif)'} onChange={v => set('priceFont', v)} />
+                <Slider   label="Dimensione" value={bev.priceSize}    min={0.6} max={2.0} step={0.02} display={`${bev.priceSize.toFixed(2)}rem`}    onChange={v => set('priceSize', v)} />
+                <ColorRow label="Colore"     value={bev.priceColor}   onChange={v => set('priceColor', v)} />
+
+                <div style={{ height: 1, background: 'rgba(255,255,255,0.07)', margin: '10px 0' }} />
+
+                {/* Descrizione */}
+                <p style={{ fontSize: '0.68rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 6 }}>Descrizione</p>
+                <FontRow  label="Font"       value={bev.descFont      || 'inherit'}                       onChange={v => set('descFont', v)} />
+                <Slider   label="Dimensione" value={bev.descSize}     min={0.5} max={1.4} step={0.02} display={`${bev.descSize.toFixed(2)}rem`}     onChange={v => set('descSize', v)} />
+                <ColorRow label="Colore"     value={bev.descColor}    onChange={v => set('descColor', v)} />
               </SectionBox>
 
               {/* ── CATEGORIE E BEVANDE ── */}

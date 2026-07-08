@@ -189,6 +189,11 @@ export interface BeveragesState {
   itemNameSize: number;
   priceSize: number;
   descSize: number;
+  titleFont: string;
+  categoryFont: string;
+  itemNameFont: string;
+  priceFont: string;
+  descFont: string;
 }
 
 export const defaultBeverages: BeveragesState = {
@@ -207,6 +212,11 @@ export const defaultBeverages: BeveragesState = {
   itemNameSize: 0.96,
   priceSize: 0.9,
   descSize: 0.75,
+  titleFont: 'var(--app-font-title, serif)',
+  categoryFont: 'var(--app-font-heading, serif)',
+  itemNameFont: 'inherit',
+  priceFont: 'var(--app-font-prices, serif)',
+  descFont: 'inherit',
   categories: [
     {
       id: 'bcat_cocktail', name: 'Cocktail Signature',
@@ -989,6 +999,11 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
       itemNameSize:  num('itemNameSize')  ?? defaultBeverages.itemNameSize,
       priceSize:     num('priceSize')     ?? defaultBeverages.priceSize,
       descSize:      num('descSize')      ?? defaultBeverages.descSize,
+      titleFont:    str('titleFont')    ?? defaultBeverages.titleFont,
+      categoryFont: str('categoryFont') ?? defaultBeverages.categoryFont,
+      itemNameFont: str('itemNameFont') ?? defaultBeverages.itemNameFont,
+      priceFont:    str('priceFont')    ?? defaultBeverages.priceFont,
+      descFont:     str('descFont')     ?? defaultBeverages.descFont,
     };
   })();
 
