@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   Settings as SettingsIcon,
   X,
@@ -552,11 +552,17 @@ function ColorPicker({
 function TabGenerale() {
   const { state, updateSettings } = useStore();
   const { settings, wineList } = state;
+  const [syncDone, setSyncDone] = useState(false);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const syncWithWineFont = () => {
+  // Clear timer on unmount to avoid state update after unmount
+  useEffect(() => () => { if (syncTimerRef.current) clearTimeout(syncTimerRef.current); }, []);
+
+  const syncWithWine = () => {
     const f = wineList.fontFamily;
     updateSettings(s => ({
       ...s,
+      // ── Font ──
       fontHeading:  f,
       fontTitle:    f,
       fontItemName: f,
@@ -564,7 +570,19 @@ function TabGenerale() {
       fontItemDesc: f,
       fontBody:     f,
       fontButtons:  f,
+      // ── Colori base ──
+      accentColor:  wineList.accentColor,
+      primaryColor: wineList.coverBgColor,
+      textColor:    wineList.coverTitleColor,
+      // Azzera sovrascritture per-elemento così ereditano i nuovi colori base
+      itemNameColor: '',
+      descColor:     '',
+      priceColor:    '',
+      categoryColor: '',
     }));
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    setSyncDone(true);
+    syncTimerRef.current = setTimeout(() => setSyncDone(false), 2200);
   };
 
   const wineFontLabel = (() => {
@@ -816,37 +834,57 @@ function TabGenerale() {
         </div>
       </div>
 
-      {/* ── Sincronizza font con la Carta dei Vini ── */}
+      {/* ── Sincronizza con la Carta dei Vini ── */}
       <div
         className="rounded-xl p-4 flex flex-col gap-3"
         style={{ background: '#111', border: '1px solid rgba(255,255,255,0.08)' }}
       >
         <div>
-          <p className="text-xs font-semibold text-zinc-300 mb-0.5">Sincronizza font con la Carta dei Vini</p>
+          <p className="text-xs font-semibold text-zinc-300 mb-0.5">Adegua stile alla Carta dei Vini</p>
           <p className="text-xs text-zinc-500 leading-relaxed">
-            Applica il font della Carta dei Vini a tutte le sezioni del menù, special, cocktail e bevande.
+            Applica font, colore sfondo, accento e testo della Carta dei Vini all'intero menù. I colori per-elemento vengono reimpostati ai valori base.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+
+        {/* Preview row: font name + color swatches */}
+        <div className="flex items-center gap-2 flex-wrap">
           <div
-            className="flex-1 rounded-lg px-3 py-1.5 text-xs truncate"
+            className="flex-1 min-w-0 rounded-lg px-3 py-1.5 text-xs truncate"
             style={{
-              background:  '#1a1a1a',
-              border:      '1px solid rgba(255,255,255,0.06)',
-              fontFamily:  wineList.fontFamily,
-              color:       'var(--color-accent)',
+              background: '#1a1a1a',
+              border:     '1px solid rgba(255,255,255,0.06)',
+              fontFamily: wineList.fontFamily,
+              color:      wineList.accentColor,
             }}
           >
             {wineFontLabel}
           </div>
-          <button
-            onClick={syncWithWineFont}
-            className="shrink-0 rounded-lg px-4 py-2 text-xs font-semibold transition-colors"
-            style={{ background: 'var(--color-accent)', color: '#000' }}
-          >
-            Applica a tutto
-          </button>
+          {([
+            { color: wineList.coverBgColor,    title: 'Sfondo' },
+            { color: wineList.accentColor,      title: 'Accento' },
+            { color: wineList.coverTitleColor,  title: 'Testo' },
+          ] as { color: string; title: string }[]).map(({ color, title }) => (
+            <div
+              key={title}
+              title={`${title}: ${color}`}
+              className="shrink-0 rounded"
+              style={{ width: 22, height: 22, background: color, border: '1px solid rgba(255,255,255,0.15)' }}
+            />
+          ))}
         </div>
+
+        <button
+          onClick={syncWithWine}
+          className="w-full rounded-lg py-2 text-xs font-semibold transition-all duration-300"
+          style={{
+            background: syncDone ? '#22c55e' : 'rgba(255,255,255,0.08)',
+            border:     `1px solid ${syncDone ? '#22c55e' : 'rgba(255,255,255,0.15)'}`,
+            color:      syncDone ? '#fff' : 'rgba(255,255,255,0.85)',
+            letterSpacing: '0.08em',
+          }}
+        >
+          {syncDone ? '✓ Stile applicato' : 'Applica stile al menù'}
+        </button>
       </div>
     </div>
   );
