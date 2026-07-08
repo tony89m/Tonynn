@@ -321,7 +321,7 @@ export function PageCover() {
         style={{
           paddingLeft:   `${layout.pagePaddingH}rem`,
           paddingRight:  `${layout.pagePaddingH}rem`,
-          paddingTop:    `${Math.max(reservedTop, layout.pagePaddingV * 16)}px`,
+          paddingTop:    `${reservedTop + (layout.coverLogoGap ?? 0)}px`,
           paddingBottom: `${layout.pagePaddingV + 1}rem`,
         }}
       >

@@ -90,7 +90,7 @@ export interface HomePageSettings {
   buttonsHAlign: 'flex-start' | 'center' | 'flex-end';
   /** Vertical alignment of the buttons group inside the page */
   buttonsVAlign: 'flex-start' | 'center' | 'flex-end';
-  /** Gap in px between the logo and the buttons group: 0–160, default 40 */
+  /** Gap in px between the logo and the buttons group: 0–160, default 8 */
   logoGap: number;
   /** Border radius of buttons in px: 0–40, default 0 */
   buttonBorderRadius: number;
@@ -110,7 +110,7 @@ export const defaultHomePage: HomePageSettings = {
   enabled: true,
   showLogo: true,
   logoSize: 120,
-  logoGap: 40,
+  logoGap: 8,
   bgImage: { url: '', opacity: 25 },
   buttonSize: 1,
   buttonColor: '',
@@ -423,6 +423,8 @@ export interface LayoutSettings {
   bgImages: { url: string; opacity: number }[];
   // ── Cover rules text ──
   rulesTextSize: number;     // multiplier 0.6–1.8
+  /** Extra gap (px) between the cover logo and the locandina card: 0–300, default 0 */
+  coverLogoGap: number;
 }
 
 export interface StoreState {
@@ -591,6 +593,7 @@ export const defaultLayout: LayoutSettings = {
   ],
   // Cover rules text multiplier
   rulesTextSize: 1,
+  coverLogoGap: 0,
 };
 
 // ---------------------------------------------------------------------------

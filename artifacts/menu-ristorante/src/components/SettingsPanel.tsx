@@ -2574,6 +2574,15 @@ function TabLayout() {
           display={`${L.logoSize}px`}
           onChange={v => upd('logoSize', v)}
         />
+        <SliderRow
+          label="Distanza logo → locandina"
+          value={L.coverLogoGap ?? 0}
+          min={0}
+          max={300}
+          step={8}
+          display={`${L.coverLogoGap ?? 0}px`}
+          onChange={v => upd('coverLogoGap', v)}
+        />
       </LayoutSection>
 
       {/* ── Cover — Titolo ── */}
