@@ -2771,6 +2771,37 @@ function TabLayout() {
         />
       </LayoutSection>
 
+      {/* ── Pulsanti navigazione menù (Aggiungi al Menù / Special) ── */}
+      <LayoutSection title="Pulsanti navigazione menù">
+        <SliderRow
+          label="Padding orizzontale"
+          value={L.coverNavBtnPaddingH ?? 0.9}
+          min={0.4}
+          max={3}
+          step={0.1}
+          display={`${(L.coverNavBtnPaddingH ?? 0.9).toFixed(1)}rem`}
+          onChange={v => upd('coverNavBtnPaddingH', v)}
+        />
+        <SliderRow
+          label="Altezza"
+          value={L.coverNavBtnHeight ?? 40}
+          min={28}
+          max={60}
+          step={2}
+          display={`${L.coverNavBtnHeight ?? 40}px`}
+          onChange={v => upd('coverNavBtnHeight', v)}
+        />
+        <SliderRow
+          label="Opacità sfondo"
+          value={L.coverNavBtnBgOpacity ?? 38}
+          min={0}
+          max={90}
+          step={5}
+          display={`${L.coverNavBtnBgOpacity ?? 38}%`}
+          onChange={v => upd('coverNavBtnBgOpacity', v)}
+        />
+      </LayoutSection>
+
       {/* ── Margini pagine ── */}
       <LayoutSection title="Margini di tutte le pagine">
         <div className="grid grid-cols-2 gap-4">

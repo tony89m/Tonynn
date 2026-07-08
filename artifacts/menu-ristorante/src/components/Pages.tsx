@@ -661,12 +661,15 @@ export function PageCoverMenu() {
   const openSpecial      = useOpenSpecial();
   const homePageEnabled  = state.homePage.enabled;
 
+  const navBtnH   = layout.coverNavBtnHeight   ?? 40;
+  const navBtnPad = layout.coverNavBtnPaddingH ?? 0.9;
+  const navBtnBg  = layout.coverNavBtnBgOpacity ?? 38;
   const coverNavBtnStyle: React.CSSProperties = {
-    height:          44,
-    padding:         '0 1.4rem',
-    borderRadius:    22,
+    height:          navBtnH,
+    padding:         `0 ${navBtnPad}rem`,
+    borderRadius:    navBtnH / 2,
     border:          'rgba(var(--color-accent-rgb,212,168,67),0.38) 1px solid',
-    background:      'rgba(0,0,0,0.38)',
+    background:      `rgba(0,0,0,${navBtnBg / 100})`,
     backdropFilter:  'blur(10px)',
     display:         'flex',
     alignItems:      'center',

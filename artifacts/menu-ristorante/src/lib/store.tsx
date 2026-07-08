@@ -425,6 +425,10 @@ export interface LayoutSettings {
   rulesTextSize: number;     // multiplier 0.6–1.8
   /** Extra gap (px) between the cover logo and the locandina card: 0–300, default 0 */
   coverLogoGap: number;
+  // ── Cover nav buttons (Aggiungi al Menù / Special) ──
+  coverNavBtnPaddingH: number;  // rem 0.4–3, horizontal padding — controls narrowness
+  coverNavBtnHeight: number;    // px 28–60, button height
+  coverNavBtnBgOpacity: number; // % 0–90, background opacity
 }
 
 export interface StoreState {
@@ -594,6 +598,10 @@ export const defaultLayout: LayoutSettings = {
   // Cover rules text multiplier
   rulesTextSize: 1,
   coverLogoGap: 0,
+  // Cover nav buttons
+  coverNavBtnPaddingH: 0.9,
+  coverNavBtnHeight: 40,
+  coverNavBtnBgOpacity: 38,
 };
 
 // ---------------------------------------------------------------------------
