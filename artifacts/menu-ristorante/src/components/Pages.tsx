@@ -4,7 +4,7 @@ import { ALLERGENS } from '../lib/allergens';
 import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 import { PageScrollContext } from '../lib/pageScrollContext';
 import { useNavigateTo, useOpenSpecial, useOpenWines, useOpenBeverages, resolveTargetPage } from '../lib/navigationContext';
-import { X } from 'lucide-react';
+
 import { TriangleLogo } from './TriangleLogo';
 import { MenuListItem, MenuSectionHeading } from './MenuElements';
 
@@ -900,9 +900,6 @@ export function PageAdditionsAllergens() {
   const accent          = settings.accentColor;
   const rootRef         = usePageRootRef();
   const pt2             = layout.pageText[2];
-  const navigateTo      = useNavigateTo();
-  const homePageEnabled = state.homePage.enabled;
-
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
     paddingRight:  `${layout.pagePaddingH}rem`,
@@ -912,31 +909,6 @@ export function PageAdditionsAllergens() {
 
   return (
     <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative">
-
-      {/* ── Pulsante Chiudi — top-left, come in PageSpecial ── */}
-      <button
-        onClick={() => navigateTo(resolveTargetPage('cover', homePageEnabled))}
-        aria-label="Chiudi"
-        className="absolute z-50 flex items-center gap-1.5"
-        style={{
-          top: 8, left: 10,
-          padding: '4px 10px 4px 6px',
-          borderRadius: 99,
-          border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.22)',
-          background: 'rgba(0,0,0,0.65)',
-          backdropFilter: 'blur(8px)',
-          cursor: 'pointer',
-          color: 'var(--color-accent)',
-          fontSize: '0.7rem',
-          letterSpacing: '0.12em',
-          fontFamily: 'var(--app-font-buttons)',
-        }}
-        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.28)'; }}
-        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.65)'; }}
-      >
-        <X size={11} strokeWidth={2} />
-        <span className="uppercase tracking-widest">Chiudi</span>
-      </button>
 
       {/* ── AGGIUNTE (prima schermata) ── */}
       <div className="flex flex-col flex-shrink-0 relative" style={{ ...outerPad, minHeight: '100dvh' }}>

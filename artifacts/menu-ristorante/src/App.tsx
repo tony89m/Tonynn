@@ -269,6 +269,39 @@ function AppContent() {
             )}
           </AnimatePresence>
 
+          {/* Chiudi button — Additions page only, stays fixed while page scrolls */}
+          <AnimatePresence>
+            {allPages[currentPage]?.id === 'additions' && (
+              <motion.button
+                key="chiudi-additions"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1, transition: { duration: 0.22 } }}
+                exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.18 } }}
+                onClick={() => navigateTo(resolveTargetPage('cover', homePage.enabled))}
+                aria-label="Chiudi"
+                className="absolute z-50 flex items-center gap-1.5"
+                style={{
+                  top: 8, left: 10,
+                  padding: '4px 10px 4px 6px',
+                  borderRadius: 99,
+                  border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.22)',
+                  background: 'rgba(0,0,0,0.32)',
+                  backdropFilter: 'blur(8px)',
+                  cursor: 'pointer',
+                  color: 'var(--color-accent)',
+                  fontSize: '0.7rem',
+                  letterSpacing: '0.12em',
+                  fontFamily: 'var(--app-font-buttons)',
+                }}
+                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.32)'; }}
+              >
+                <X size={11} strokeWidth={2} />
+                <span className="uppercase tracking-widest">Chiudi</span>
+              </motion.button>
+            )}
+          </AnimatePresence>
+
           <Navigation
             currentPage={currentPage}
             totalPages={allPages.length}
