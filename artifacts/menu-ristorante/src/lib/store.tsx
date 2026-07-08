@@ -104,6 +104,12 @@ export interface HomePageSettings {
   buttonBorderColor: string;
   /** Label font-size multiplier independent of padding size: 0.5–2.0, default 1 */
   buttonLabelSize: number;
+  /** Max width of the buttons container in rem: 8–40, default 22 */
+  buttonMaxWidth: number;
+  /** Min height of each button in px: 0–120, default 0 (auto via padding) */
+  buttonMinHeight: number;
+  /** Background opacity 0–100 %, applied on top of buttonBgColor (or black when no color set), default 0 = transparent */
+  buttonBgOpacity: number;
 }
 
 export const defaultHomePage: HomePageSettings = {
@@ -120,6 +126,9 @@ export const defaultHomePage: HomePageSettings = {
   buttonBgColor:     '',
   buttonBorderColor: '',
   buttonLabelSize:   1,
+  buttonMaxWidth:    22,
+  buttonMinHeight:   0,
+  buttonBgOpacity:   0,
   buttonsHAlign: 'center',
   buttonsVAlign: 'center',
   buttons: [
@@ -721,6 +730,12 @@ function safeHomePage(raw: unknown): HomePageSettings {
     buttonBorderColor: typeof r.buttonBorderColor === 'string' ? r.buttonBorderColor : defaultHomePage.buttonBorderColor,
     buttonLabelSize:   (typeof r.buttonLabelSize  === 'number' && Number.isFinite(r.buttonLabelSize))
                          ? Math.min(2, Math.max(0.5, r.buttonLabelSize)) : defaultHomePage.buttonLabelSize,
+    buttonMaxWidth:    (typeof r.buttonMaxWidth   === 'number' && Number.isFinite(r.buttonMaxWidth))
+                         ? Math.min(40, Math.max(8, r.buttonMaxWidth))   : defaultHomePage.buttonMaxWidth,
+    buttonMinHeight:   (typeof r.buttonMinHeight  === 'number' && Number.isFinite(r.buttonMinHeight))
+                         ? Math.min(120, Math.max(0, r.buttonMinHeight)) : defaultHomePage.buttonMinHeight,
+    buttonBgOpacity:   (typeof r.buttonBgOpacity  === 'number' && Number.isFinite(r.buttonBgOpacity))
+                         ? Math.min(100, Math.max(0, r.buttonBgOpacity)) : defaultHomePage.buttonBgOpacity,
     buttonsHAlign: safeHAlign(r.buttonsHAlign),
     buttonsVAlign: safeVAlign(r.buttonsVAlign),
     logoGap: (typeof r.logoGap === 'number' && Number.isFinite(r.logoGap))

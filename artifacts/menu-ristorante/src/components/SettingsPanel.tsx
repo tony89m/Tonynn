@@ -1817,6 +1817,33 @@ function TabIngresso() {
               onChange={v => upd('buttonLabelSize', v)}
             />
             <SliderRow
+              label="Larghezza massima"
+              value={homePage.buttonMaxWidth ?? 22}
+              min={8}
+              max={40}
+              step={1}
+              display={`${homePage.buttonMaxWidth ?? 22}rem`}
+              onChange={v => upd('buttonMaxWidth', v)}
+            />
+            <SliderRow
+              label="Altezza minima"
+              value={homePage.buttonMinHeight ?? 0}
+              min={0}
+              max={120}
+              step={4}
+              display={(homePage.buttonMinHeight ?? 0) > 0 ? `${homePage.buttonMinHeight}px` : 'Auto'}
+              onChange={v => upd('buttonMinHeight', v)}
+            />
+            <SliderRow
+              label="Opacità sfondo"
+              value={homePage.buttonBgOpacity ?? 0}
+              min={0}
+              max={100}
+              step={5}
+              display={`${homePage.buttonBgOpacity ?? 0}%`}
+              onChange={v => upd('buttonBgOpacity', v)}
+            />
+            <SliderRow
               label="Arrotondamento angoli"
               value={homePage.buttonBorderRadius ?? 0}
               min={0}

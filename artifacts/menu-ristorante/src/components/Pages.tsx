@@ -97,10 +97,21 @@ export function PageHome() {
 
   const btnColor       = homePage.buttonColor      || accent;
   const btnTextColor   = homePage.buttonTextColor  || btnColor;
-  const btnBgColor     = homePage.buttonBgColor    || 'transparent';
   const btnBorderColor = homePage.buttonBorderColor || btnColor;
   const btnSize        = homePage.buttonSize   ?? 1;
   const btnLabelSize   = homePage.buttonLabelSize ?? 1;
+  const btnBgOpacity   = homePage.buttonBgOpacity ?? 0;
+  // Compute final background: blend opacity into the color (or black when no color)
+  const btnBgColor = (() => {
+    if (homePage.buttonBgColor) {
+      if (btnBgOpacity > 0) {
+        const alpha = Math.round(btnBgOpacity * 2.55).toString(16).padStart(2, '0');
+        return homePage.buttonBgColor + alpha;
+      }
+      return homePage.buttonBgColor;
+    }
+    return btnBgOpacity > 0 ? `rgba(0,0,0,${btnBgOpacity / 100})` : 'transparent';
+  })();
   const hAlign         = homePage.buttonsHAlign ?? 'center';
   const vAlign         = homePage.buttonsVAlign ?? 'center';
 
@@ -147,7 +158,7 @@ export function PageHome() {
       {visibleButtons.length > 0 && (
         <div
           className="flex flex-col w-full"
-          style={{ gap: '1rem', maxWidth: '22rem', alignItems: hAlign }}
+          style={{ gap: '1rem', maxWidth: `${homePage.buttonMaxWidth ?? 22}rem`, alignItems: hAlign }}
         >
           {visibleButtons.map(btn => {
             const isSpecial    = btn.targetPageId === 'special';
@@ -173,6 +184,7 @@ export function PageHome() {
                   padding:      isImageMode
                     ? `${0.6 * btnSize}rem ${2 * btnSize}rem`
                     : `${basePadV}rem ${basePadH}rem`,
+                  minHeight:    (homePage.buttonMinHeight ?? 0) > 0 ? `${homePage.buttonMinHeight}px` : undefined,
                   borderRadius: `${homePage.buttonBorderRadius ?? 0}px`,
                   border:       `${homePage.buttonBorderWidth ?? 1}px solid ${btnBorderColor}${available ? '8C' : '33'}`,
                   background:   btnBgColor,
@@ -186,9 +198,13 @@ export function PageHome() {
                 }}
                 onMouseEnter={e => {
                   if (available) {
-                    const hoverBg = btnBgColor !== 'transparent'
-                      ? btnBgColor + 'CC'
-                      : btnBorderColor + '1A';
+                    // Hover bg: hex color → append CC alpha; rgba(...) → use as-is with a slight border flash;
+                    // transparent → subtle border tint
+                    const hoverBg = homePage.buttonBgColor
+                      ? homePage.buttonBgColor + 'CC'          // hex + fixed high-alpha
+                      : btnBgOpacity > 0
+                        ? `rgba(0,0,0,${Math.min(1, btnBgOpacity / 100 + 0.2)})`  // rgba → boost opacity
+                        : btnBorderColor + '1A';               // transparent → subtle border tint
                     (e.currentTarget as HTMLButtonElement).style.background = hoverBg;
                     if (!isImageMode) (e.currentTarget as HTMLButtonElement).style.letterSpacing = '0.28em';
                   }
@@ -907,7 +923,7 @@ export function PageAdditionsAllergens() {
           padding: '4px 10px 4px 6px',
           borderRadius: 99,
           border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.22)',
-          background: 'rgba(0,0,0,0.32)',
+          background: 'rgba(0,0,0,0.65)',
           backdropFilter: 'blur(8px)',
           cursor: 'pointer',
           color: 'var(--color-accent)',
@@ -915,8 +931,8 @@ export function PageAdditionsAllergens() {
           letterSpacing: '0.12em',
           fontFamily: 'var(--app-font-buttons)',
         }}
-        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)'; }}
-        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.32)'; }}
+        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.28)'; }}
+        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.65)'; }}
       >
         <X size={11} strokeWidth={2} />
         <span className="uppercase tracking-widest">Chiudi</span>

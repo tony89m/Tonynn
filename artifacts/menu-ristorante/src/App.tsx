@@ -32,8 +32,19 @@ function AppContent() {
   // AFTER the new page has already registered its element — clearing would break
   // the scroll-to-top button.
   const scrollElRef = useRef<HTMLDivElement | null>(null);
+  // Scroll position memory: saves each page's scrollTop so returning restores position.
+  const pageScrollPositions = useRef<Record<number, number>>({});
+  const pendingScrollRestore = useRef<number | null>(null);
   const registerScrollEl = useCallback((el: HTMLDivElement | null) => {
-    if (el !== null) scrollElRef.current = el;
+    if (el !== null) {
+      scrollElRef.current = el;
+      // Restore saved scroll position if one is queued for the incoming page
+      const saved = pendingScrollRestore.current;
+      if (saved !== null) {
+        el.scrollTop = saved;
+        pendingScrollRestore.current = null;
+      }
+    }
   }, []);
 
   const { layout, homePage } = state;
@@ -70,6 +81,12 @@ function AppContent() {
     (newPage: number) => {
       if (newPage === currentPage) return;
       if (newPage < 0 || newPage >= allPages.length) return;
+      // Save current page's scroll position before leaving
+      if (scrollElRef.current) {
+        pageScrollPositions.current[currentPage] = scrollElRef.current.scrollTop;
+      }
+      // Queue restoration of the target page's last known scroll position
+      pendingScrollRestore.current = pageScrollPositions.current[newPage] ?? 0;
       setDirection(newPage > currentPage ? 1 : -1);
       setCurrentPage(newPage);
     },
@@ -234,10 +251,10 @@ function AppContent() {
                   </button>
                 )}
 
-                {/* Back — go to previous page */}
+                {/* Scroll to top of current page */}
                 <button
-                  onClick={() => navigateTo(currentPage - 1)}
-                  aria-label="Pagina precedente"
+                  onClick={() => scrollElRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                  aria-label="Torna in cima"
                   style={navBtnStyle(true)}
                   onMouseEnter={e => {
                     (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--color-accent-rgb,212,168,67),0.18)';
