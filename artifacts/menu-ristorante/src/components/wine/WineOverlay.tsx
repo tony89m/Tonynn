@@ -260,14 +260,6 @@ function WineListPage({ wl, onBack, onSettings }: {
         perspective: '1200px',
       }}
     >
-      {/* ── Double background vignette ── */}
-      {wl.doubleBg && (
-        <div style={{
-          position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1,
-          background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%), linear-gradient(to bottom, rgba(255,255,255,0.04) 0%, transparent 40%, rgba(0,0,0,0.25) 100%)',
-        }} />
-      )}
-
       {/* Header */}
       <div style={{
         position: 'sticky', top: 0, zIndex: 10,
@@ -913,6 +905,21 @@ export function WineOverlay({ onClose }: { onClose: () => void }) {
           <WineListPage key="list" wl={wl} onBack={() => setView('cover')} onSettings={() => setShowSettings(true)} />
         )}
       </AnimatePresence>
+
+      {/* Double background vignette — fixed overlay on list page only.
+          Placed here (outside the scrollable WineListPage div) so it covers
+          the full overlay area regardless of scroll position. */}
+      {wl.doubleBg && view === 'list' && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 15,
+            background:
+              'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%),' +
+              'linear-gradient(to bottom, rgba(255,255,255,0.04) 0%, transparent 40%, rgba(0,0,0,0.25) 100%)',
+          }}
+        />
+      )}
 
       {/* Settings panel */}
       {showSettings && (

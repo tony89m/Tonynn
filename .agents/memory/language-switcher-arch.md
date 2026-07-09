@@ -21,10 +21,12 @@ description: How the 4-language (IT/FR/ES/DE) switcher is implemented across the
 
 ## Critical implementation notes
 
-- `languageContext.tsx` provides `translatedStrings: TranslatedStrings | null` directly in context (null = Italian). Uses `useMemo([language])` to ensure context value only changes when language changes — NOT on every StoreProvider re-render. Do NOT use inline closure functions (like `getLabels`) in context: they capture stale closure state and create false dependencies on store polling cycles.
+- `languageContext.tsx` provides `translatedStrings: TranslatedStrings | null` directly in context (null = Italian). Uses `useMemo([language])` to ensure context value only changes when language changes — NOT on every StoreProvider re-render. Do NOT use inline closure functions (like `getLabels`) in context: they cause stale-closure bugs from store polling.
 - `useMenuLabels()` in Pages.tsx uses `translatedStrings` directly: `if (!translatedStrings) return state.menu.labels; return { coverHeading: translatedStrings.coverHeading, ... }`. This is explicit and safe.
-- Imports in Pages.tsx must all be at the top before `useMenuLabels()` definition. Having imports after a function declaration caused subtle issues.
-- `WineCover` does NOT use `doubleBg` — the setting applies only to `WineListPage` (the list page). The UI checkbox is under "Lista vini — colori".
+- **AppContent MUST subscribe to useLanguage()** by calling `const { language } = useLanguage()` inside it. Without this, React's context propagation alone is insufficient — page components (inside AnimatePresence + motion.div) do not reliably re-render on language change unless their nearest non-memoized ancestor also re-renders. This was the root cause of the translation not working.
+- **LanguageSwitcher must be rendered unconditionally** (not gated on `isHomePage` or `currentPage > 0`). Use a plain `<div className="absolute z-50" style={{ top: 8, right: 44 }}>` — no AnimatePresence wrapper. Nav buttons (when currentPage > 0) sit at `right: 80` to avoid overlap.
+- **Wine doubleBg**: the vignette MUST be in the outer WineOverlay container (position:absolute,inset:0 relative to the non-scrolling outer div, zIndex:15), NOT inside the scrollable WineListPage motion.div. Inside a scrollable container, `position:absolute,inset:0` scrolls away. Remove it from both WineCover and WineListPage scrollable divs entirely.
+- Imports in Pages.tsx must all be at the top before `useMenuLabels()` definition.
 
 ## Rules
 

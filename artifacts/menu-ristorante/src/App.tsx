@@ -123,6 +123,9 @@ const EASING: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 function AppContent() {
   const { state } = useStore();
+  // Subscribe to language changes — forces the current page component to re-render
+  // with translated labels whenever the user switches language.
+  const { language } = useLanguage();
   const [currentPage, setCurrentPage] = useState(0);
   const [direction, setDirection]     = useState(1);
   const [atBottom, setAtBottom]       = useState(false);
@@ -265,6 +268,7 @@ function AppContent() {
         <div
           className={`min-h-[100dvh] w-full overflow-hidden relative ${doubleBackground ? 'double-bg' : ''}`}
           style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-text)' }}
+          data-lang={language}
         >
           {/* Background fill */}
           <div className="absolute inset-0 z-0 transition-colors duration-700"
@@ -310,25 +314,13 @@ function AppContent() {
             </motion.div>
           </AnimatePresence>
 
-          {/* Language switcher — visible only on the home page */}
-          <AnimatePresence>
-            {isHomePage && (
-              <motion.div
-                key="lang-switcher"
-                initial={{ opacity: 0, scale: 0.7 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.7 }}
-                transition={{ duration: 0.22 }}
-                className="absolute z-50"
-                style={{ top: 8, right: 44 }}
-              >
-                <LanguageSwitcher />
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Language switcher — always visible on every page state */}
+          <div className="absolute z-50" style={{ top: 8, right: 44 }}>
+            <LanguageSwitcher />
+          </div>
 
-          {/* Top-right nav buttons: back (prev page) + home (page 0).
-              Appear when not on the first page, sized to match arrowSize setting. */}
+          {/* Top-right nav buttons: home (page 0) + optional cover shortcut + scroll-to-top.
+              Appear when not on the first page. Positioned left of the language switcher. */}
           <AnimatePresence>
             {currentPage > 0 && (
               <motion.div
@@ -338,7 +330,7 @@ function AppContent() {
                 exit={{ opacity: 0, scale: 0.7 }}
                 transition={{ duration: 0.22 }}
                 className="absolute z-50 flex items-center"
-                style={{ top: 8, right: 44, gap: 6 }}
+                style={{ top: 8, right: 80, gap: 6 }}
               >
                 {/* Home — go to first page */}
                 <button
