@@ -194,6 +194,7 @@ export interface BeveragesState {
   itemNameFont: string;
   priceFont: string;
   descFont: string;
+  doubleBg: boolean;
 }
 
 export const defaultBeverages: BeveragesState = {
@@ -217,6 +218,7 @@ export const defaultBeverages: BeveragesState = {
   itemNameFont: 'inherit',
   priceFont: 'var(--app-font-prices, serif)',
   descFont: 'inherit',
+  doubleBg: false,
   categories: [
     {
       id: 'bcat_cocktail', name: 'Cocktail Signature',
@@ -293,6 +295,7 @@ export interface WineListState {
   listPaddingH: number;
   /** Vertical padding of wine list page (rem): 0.5–4, default 1 */
   listPaddingV: number;
+  doubleBg: boolean;
 }
 
 export const defaultWineList: WineListState = {
@@ -319,6 +322,7 @@ export const defaultWineList: WineListState = {
   fontFamily:      "'Playfair Display', serif",
   listPaddingH:    2,
   listPaddingV:    1,
+  doubleBg:        false,
   categories: [
     {
       id: 'wcat_rosso', name: 'Vini Rossi',
@@ -938,6 +942,7 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
       fontFamily:      str('fontFamily')      ?? defaultWineList.fontFamily,
       listPaddingH:    num('listPaddingH')    ?? defaultWineList.listPaddingH,
       listPaddingV:    num('listPaddingV')    ?? defaultWineList.listPaddingV,
+      doubleBg:        typeof raw['doubleBg'] === 'boolean' ? raw['doubleBg'] as boolean : defaultWineList.doubleBg,
     };
   })();
 
@@ -1007,6 +1012,7 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
       itemNameFont: str('itemNameFont') ?? defaultBeverages.itemNameFont,
       priceFont:    str('priceFont')    ?? defaultBeverages.priceFont,
       descFont:     str('descFont')     ?? defaultBeverages.descFont,
+      doubleBg:     typeof raw['doubleBg'] === 'boolean' ? raw['doubleBg'] as boolean : defaultBeverages.doubleBg,
     };
   })();
 

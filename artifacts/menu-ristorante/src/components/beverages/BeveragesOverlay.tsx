@@ -327,6 +327,14 @@ export function BeveragesOverlay({ onClose }: { onClose: () => void }) {
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: local.bgColor, overflow: 'hidden' }}>
 
+      {/* ── Double background vignette ── */}
+      {local.doubleBg && (
+        <div style={{
+          position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1,
+          background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%), linear-gradient(to bottom, rgba(255,255,255,0.04) 0%, transparent 40%, rgba(0,0,0,0.25) 100%)',
+        }} />
+      )}
+
       {/* ── Close button ── */}
       <button
         onClick={onClose}
@@ -364,7 +372,7 @@ export function BeveragesOverlay({ onClose }: { onClose: () => void }) {
       </button>
 
       {/* ── Scrollable content ── */}
-      <div style={{ width: '100%', height: '100%', overflowY: 'auto', paddingTop: '3rem', paddingBottom: '3rem' }}>
+      <div style={{ position: 'relative', zIndex: 2, width: '100%', height: '100%', overflowY: 'auto', paddingTop: '3rem', paddingBottom: '3rem' }}>
         <BeveragesView bev={local} />
       </div>
 
@@ -431,26 +439,42 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
 
             {/* Items */}
             {visible.map(item => (
-              <div key={item.id} style={{
-                display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
-                gap: 12, padding: '0.55rem 0',
-                borderBottom: `1px solid rgba(255,255,255,0.06)`,
-              }}>
-                <div style={{ flex: 1 }}>
-                  <span style={{ fontFamily: bev.itemNameFont || 'inherit', fontSize: `${bev.itemNameSize}rem`, color: bev.itemNameColor, fontWeight: 500, fontStyle: 'var(--app-font-item-name-style, normal)' as React.CSSProperties['fontStyle'] }}>{item.name}</span>
-                  {item.description && (
-                    <div style={{ fontFamily: bev.itemNameFont || 'inherit', fontSize: `${bev.descSize}rem`, color: bev.descColor || bev.itemNameColor, marginTop: 2, lineHeight: 1.45, fontStyle: 'var(--app-font-item-name-style, normal)' as React.CSSProperties['fontStyle'] }}>{item.description}</div>
+              <div key={item.id} style={{ padding: '0.45rem 0' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                  <span style={{
+                    fontFamily: bev.itemNameFont || 'inherit',
+                    fontSize: `${bev.itemNameSize}rem`,
+                    color: bev.itemNameColor,
+                    fontWeight: 500,
+                    fontStyle: 'var(--app-font-item-name-style, normal)' as React.CSSProperties['fontStyle'],
+                    flexShrink: 0,
+                  }}>{item.name}</span>
+                  <span style={{
+                    flex: 1,
+                    borderBottom: `1px dotted ${accent}60`,
+                    marginBottom: 3,
+                    minWidth: 12,
+                  }} />
+                  {item.price && (
+                    <span style={{
+                      fontFamily: bev.priceFont || 'var(--app-font-prices, serif)',
+                      fontSize: `${bev.priceSize}rem`,
+                      color: bev.priceColor,
+                      whiteSpace: 'nowrap',
+                      fontWeight: 600,
+                      flexShrink: 0,
+                    }}>{item.price}</span>
                   )}
                 </div>
-                {item.price && (
-                  <span style={{
-                    fontFamily: bev.priceFont || 'var(--app-font-prices, serif)',
-                    fontSize: `${bev.priceSize}rem`,
-                    color: bev.priceColor,
-                    whiteSpace: 'nowrap',
-                    fontWeight: 600,
-                    marginTop: 1,
-                  }}>{item.price}</span>
+                {item.description && (
+                  <div style={{
+                    fontFamily: bev.itemNameFont || 'inherit',
+                    fontSize: `${bev.descSize}rem`,
+                    color: bev.descColor || bev.itemNameColor,
+                    marginTop: 2,
+                    lineHeight: 1.45,
+                    fontStyle: 'var(--app-font-item-name-style, normal)' as React.CSSProperties['fontStyle'],
+                  }}>{item.description}</div>
                 )}
               </div>
             ))}
@@ -662,6 +686,17 @@ function BeveragesSettings({
               <SectionBox title="Sfondo & Accento">
                 <ColorRow label="Sfondo"  value={bev.bgColor}     onChange={v => set('bgColor', v)} />
                 <ColorRow label="Accento" value={bev.accentColor} onChange={v => set('accentColor', v)} />
+                <Row label="Doppio sfondo">
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={bev.doubleBg}
+                      onChange={() => set('doubleBg', !bev.doubleBg)}
+                      style={{ width: 15, height: 15, accentColor: '#d4a843', cursor: 'pointer' }}
+                    />
+                    <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)' }}>Effetto profondità vignette</span>
+                  </label>
+                </Row>
               </SectionBox>
 
               {/* Testi — font + dimensione + colore per elemento */}

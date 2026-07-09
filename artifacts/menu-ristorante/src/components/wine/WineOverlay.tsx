@@ -260,6 +260,14 @@ function WineListPage({ wl, onBack, onSettings }: {
         perspective: '1200px',
       }}
     >
+      {/* ── Double background vignette ── */}
+      {wl.doubleBg && (
+        <div style={{
+          position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1,
+          background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%), linear-gradient(to bottom, rgba(255,255,255,0.04) 0%, transparent 40%, rgba(0,0,0,0.25) 100%)',
+        }} />
+      )}
+
       {/* Header */}
       <div style={{
         position: 'sticky', top: 0, zIndex: 10,
@@ -298,7 +306,7 @@ function WineListPage({ wl, onBack, onSettings }: {
 
 
       {/* Categories */}
-      <div style={{ padding: '20px 24px 48px' }}>
+      <div style={{ position: 'relative', zIndex: 2, padding: '20px 24px 48px' }}>
         {visibleCats.length === 0 && (
           <div style={{ textAlign: 'center', opacity: 0.4, paddingTop: 60, fontStyle: 'italic', color: wl.wineNameColor }}>
             Nessun vino disponibile
@@ -665,6 +673,17 @@ function WineSettings({ wl, onClose, onSave }: {
                 <ColorRow label="Nome vino"       value={local.wineNameColor}   onChange={setStr('wineNameColor')}   onImagePick={imgPick('wineNameColor')} />
                 <ColorRow label="Prezzo"          value={local.priceColor}      onChange={setStr('priceColor')}      onImagePick={imgPick('priceColor')} />
                 <ColorRow label="Descrizione"     value={local.descColor}       onChange={setStr('descColor')}       onImagePick={imgPick('descColor')} />
+                <div style={{ marginTop: 10 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={local.doubleBg}
+                      onChange={() => set(l => ({ ...l, doubleBg: !l.doubleBg }))}
+                      style={{ width: 15, height: 15, accentColor, cursor: 'pointer' }}
+                    />
+                    <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)' }}>Doppio sfondo (effetto vignette)</span>
+                  </label>
+                </div>
               </Section>
 
               {/* ── Dimensioni testo ──────────────────── */}
