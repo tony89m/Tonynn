@@ -523,31 +523,59 @@ function ColorPicker({
   label: string;
 }) {
   const [showImagePicker, setShowImagePicker] = useState(false);
+  const [draft, setDraft] = useState(value);
   const recentColors = useSyncExternalStore(recentColorsSubscribe, recentColorsSnapshot);
+
+  // Keep draft in sync when value changes from outside
+  useEffect(() => { setDraft(value); }, [value]);
 
   const pick = (hex: string) => {
     addRecentColor(hex);
     onChange(hex);
   };
 
+  const commitDraft = (raw: string) => {
+    const trimmed = raw.trim();
+    const hex = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+    if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
+      pick(hex);
+      setDraft(hex);
+    } else {
+      setDraft(value); // revert if invalid
+    }
+  };
+
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <input
           type="color"
           value={value}
           onChange={e => pick(e.target.value)}
-          className="w-10 h-10 rounded-lg cursor-pointer border-0 p-0.5"
+          className="w-10 h-10 rounded-lg cursor-pointer border-0 p-0.5 shrink-0"
           style={{ background: '#1a1a1a' }}
         />
-        <div className="flex-grow">
-          <p className="text-xs text-zinc-500">{label}</p>
-          <p className="text-sm text-white font-mono uppercase">{value}</p>
+        <div className="flex flex-col gap-0.5 flex-grow min-w-0">
+          <p className="text-xs text-zinc-500 truncate">{label}</p>
+          <input
+            type="text"
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            onBlur={e => commitDraft(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                commitDraft((e.target as HTMLInputElement).value);
+                (e.target as HTMLInputElement).blur();
+              }
+            }}
+            spellCheck={false}
+            className="text-sm font-mono uppercase bg-white/5 border border-white/10 rounded px-2 py-0.5 text-white w-full focus:outline-none focus:border-white/30"
+          />
         </div>
         <button
           onClick={() => setShowImagePicker(true)}
           title="Cattura colore da immagine"
-          className="p-2 rounded-lg text-zinc-500 hover:text-white hover:bg-white/10 transition-colors"
+          className="p-2 rounded-lg text-zinc-500 hover:text-white hover:bg-white/10 transition-colors shrink-0"
         >
           <Pipette className="w-4 h-4" />
         </button>

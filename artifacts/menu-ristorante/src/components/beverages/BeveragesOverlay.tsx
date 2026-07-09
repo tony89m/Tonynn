@@ -58,10 +58,25 @@ const recentColorsSubscribe = (cb: () => void) => onRecentColorsUpdated(cb);
 
 function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const recentColors = useSyncExternalStore(recentColorsSubscribe, recentColorsSnapshot);
+  const [draft, setDraft] = useState(value);
+
+  // Keep draft in sync when value changes from outside
+  useEffect(() => { setDraft(value); }, [value]);
 
   const pick = (hex: string) => {
     addRecentColor(hex);
     onChange(hex);
+  };
+
+  const commitDraft = (raw: string) => {
+    const trimmed = raw.trim();
+    const hex = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+    if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
+      pick(hex);
+      setDraft(hex);
+    } else {
+      setDraft(value); // revert if invalid
+    }
   };
 
   return (
@@ -69,7 +84,20 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <input type="color" value={value} onChange={e => pick(e.target.value)}
           style={{ width: 30, height: 30, padding: 2, borderRadius: 6, border: 'none', cursor: 'pointer', background: 'transparent' }} />
-        <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.4)', fontFamily: 'monospace' }}>{value}</span>
+        <input
+          type="text"
+          value={draft}
+          onChange={e => setDraft(e.target.value)}
+          onBlur={e => commitDraft(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') { commitDraft((e.target as HTMLInputElement).value); (e.target as HTMLInputElement).blur(); } }}
+          spellCheck={false}
+          style={{
+            width: 88, fontSize: '0.72rem', fontFamily: 'monospace',
+            background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)',
+            borderRadius: 5, padding: '3px 6px', color: 'rgba(255,255,255,0.8)',
+            outline: 'none', letterSpacing: '0.04em',
+          }}
+        />
       </div>
       {recentColors.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
@@ -378,7 +406,6 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
           margin: '0 0 1rem',
           textTransform: 'uppercase',
         }}>{bev.title}</h1>
-        <div style={{ width: 80, height: 1, background: accent, margin: '0 auto', opacity: 0.4 }} />
       </div>
 
       {/* Categories */}
