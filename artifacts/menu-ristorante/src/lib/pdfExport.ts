@@ -4,7 +4,14 @@
  * No extra npm packages required.
  */
 
-import type { MenuData, WineListState, SettingsData } from './store';
+import type { MenuData, WineListState, SettingsData, MenuLabels } from './store';
+
+/** Optional override for PDF language — labels + UI strings. */
+export interface PdfOverride {
+  labels?: Partial<MenuLabels>;
+  noSpecialItems?: string;
+  popupBlocked?: string;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -26,10 +33,10 @@ function logoTag(url: string, size: number, style = ''): string {
   return `<img src="${esc(url)}" alt="logo" style="width:${size}px;height:${size}px;object-fit:contain;${style}" />`;
 }
 
-function openPrint(html: string, title: string): void {
+function openPrint(html: string, title: string, popupBlockedMsg?: string): void {
   const win = window.open('', '_blank');
   if (!win) {
-    alert('Il browser ha bloccato la nuova finestra. Consenti i popup per questo sito e riprova.');
+    alert(popupBlockedMsg || 'Il browser ha bloccato la nuova finestra. Consenti i popup per questo sito e riprova.');
     return;
   }
   win.document.write(`<!DOCTYPE html><html lang="it"><head>
@@ -65,18 +72,19 @@ function accentLine(color: string, margin = '1rem 0'): string {
 // Menù PDF
 // ---------------------------------------------------------------------------
 
-export function exportMenuPdf(menu: MenuData, settings: SettingsData): void {
-  const accent = settings.accentColor || '#d4a843';
-  const logo   = settings.logo || '';
-  const title  = settings.title || 'Ristorante';
+export function exportMenuPdf(menu: MenuData, settings: SettingsData, override?: PdfOverride): void {
+  const accent  = settings.accentColor || '#d4a843';
+  const logo    = settings.logo || '';
+  const title   = settings.title || 'Ristorante';
+  const L       = { ...menu.labels, ...override?.labels };
 
   const sections: Array<{ heading: string; items: MenuData['antipasti'] }> = [
-    { heading: menu.labels.sectionAntipasti, items: menu.antipasti },
-    { heading: menu.labels.sectionPrimi,     items: menu.primi     },
-    { heading: menu.labels.sectionSecondi,   items: menu.secondi   },
-    { heading: menu.labels.sectionContorni,  items: menu.contorni  },
-    { heading: menu.labels.sectionDessert,   items: menu.dessert   },
-    { heading: menu.labels.sectionMenuBaby,  items: menu.menuBaby  },
+    { heading: L.sectionAntipasti, items: menu.antipasti },
+    { heading: L.sectionPrimi,     items: menu.primi     },
+    { heading: L.sectionSecondi,   items: menu.secondi   },
+    { heading: L.sectionContorni,  items: menu.contorni  },
+    { heading: L.sectionDessert,   items: menu.dessert   },
+    { heading: L.sectionMenuBaby,  items: menu.menuBaby  },
   ].filter(s => s.items.some(i => i.visible));
 
   const coverHtml = `
@@ -109,7 +117,7 @@ export function exportMenuPdf(menu: MenuData, settings: SettingsData): void {
     font-weight: 400;
     margin: 0 0 1.5rem;
     text-transform: uppercase;
-  ">${esc(menu.labels.coverHeading)}</h2>
+  ">${esc(L.coverHeading)}</h2>
   <ul style="
     list-style: none;
     padding: 0;
@@ -185,18 +193,20 @@ ${coverHtml}
   ${menuHtml}
 </div>`;
 
-  openPrint(html, `Menù — ${title}`);
+  openPrint(html, `Menù — ${title}`, override?.popupBlocked);
 }
 
 // ---------------------------------------------------------------------------
 // Special PDF
 // ---------------------------------------------------------------------------
 
-export function exportSpecialPdf(menu: MenuData, settings: SettingsData): void {
-  const accent = settings.accentColor || '#d4a843';
-  const logo   = settings.logo || '';
-  const title  = settings.title || 'Ristorante';
+export function exportSpecialPdf(menu: MenuData, settings: SettingsData, override?: PdfOverride): void {
+  const accent  = settings.accentColor || '#d4a843';
+  const logo    = settings.logo || '';
+  const title   = settings.title || 'Ristorante';
+  const L       = { ...menu.labels, ...override?.labels };
   const visible = menu.special.filter(i => i.visible);
+  const noSpecialMsg = override?.noSpecialItems || 'Nessuna voce speciale.';
 
   const html = `
 <style>
@@ -213,7 +223,7 @@ export function exportSpecialPdf(menu: MenuData, settings: SettingsData): void {
       text-transform: uppercase;
       color: ${esc(accent)};
       margin: 0 0 0.3rem;
-    ">${esc(menu.labels.specialSubtitle)}</p>
+    ">${esc(L.specialSubtitle)}</p>
     <h1 style="
       font-family:'Playfair Display',serif;
       font-size: 2.8rem;
@@ -221,11 +231,11 @@ export function exportSpecialPdf(menu: MenuData, settings: SettingsData): void {
       font-weight: 400;
       margin: 0;
       letter-spacing: 0.08em;
-    ">${esc(menu.labels.specialTitle)}</h1>
+    ">${esc(L.specialTitle)}</h1>
     ${accentLine(accent, '1.2rem auto')}
   </div>
   ${visible.length === 0
-    ? '<p style="text-align:center;color:#999;font-size:0.9rem;">Nessuna voce speciale.</p>'
+    ? `<p style="text-align:center;color:#999;font-size:0.9rem;">${esc(noSpecialMsg)}</p>`
     : visible.map(item => `
   <div style="
     display:flex;
@@ -249,7 +259,7 @@ export function exportSpecialPdf(menu: MenuData, settings: SettingsData): void {
   </div>` : ''}
 </div>`;
 
-  openPrint(html, `Special — ${title}`);
+  openPrint(html, `Special — ${title}`, override?.popupBlocked);
 }
 
 // ---------------------------------------------------------------------------

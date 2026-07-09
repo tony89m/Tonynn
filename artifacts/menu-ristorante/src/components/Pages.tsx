@@ -4,6 +4,14 @@ import { ALLERGENS } from '../lib/allergens';
 import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 import { PageScrollContext } from '../lib/pageScrollContext';
 import { useNavigateTo, useOpenSpecial, useOpenWines, useOpenBeverages, resolveTargetPage } from '../lib/navigationContext';
+import { useLanguage } from '../lib/languageContext';
+
+/** Returns translated MenuLabels for the active language (store labels when Italian). */
+function useMenuLabels() {
+  const { state } = useStore();
+  const { getLabels } = useLanguage();
+  return getLabels(state.menu.labels);
+}
 
 import { TriangleLogo } from './TriangleLogo';
 import { MenuListItem, MenuSectionHeading } from './MenuElements';
@@ -328,6 +336,7 @@ function PageLogo({ size }: { size: number }) {
 export function PageCover() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
+  const labels      = useMenuLabels();
   const accent      = settings.accentColor;
   const hasLogo     = layout.logoPosition !== 'hidden';
   const reservedTop = hasLogo ? layout.logoSize + 8 : 0;
@@ -380,7 +389,7 @@ export function PageCover() {
               marginBottom:  `${layout.coverCardPaddingV * 0.6}rem`,
             }}
           >
-            {menu.labels.coverHeading}
+            {labels.coverHeading}
           </h2>
 
           <ul style={{ marginBottom: `${layout.coverCardPaddingV * 0.5}rem` }}>
@@ -418,6 +427,7 @@ export function PageCover() {
 export function PageMainMenu() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
+  const labels  = useMenuLabels();
   const accent  = settings.accentColor;
   const rootRef = usePageRootRef();
   const pt1     = layout.pageText[1];
@@ -437,11 +447,11 @@ export function PageMainMenu() {
         {/* Left column */}
         <div className="flex flex-col gap-10">
           <div>
-            <MenuSectionHeading title={menu.labels.sectionAntipasti} pageIndex={1} />
+            <MenuSectionHeading title={labels.sectionAntipasti} pageIndex={1} />
             {menu.antipasti.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
           </div>
           <div>
-            <MenuSectionHeading title={menu.labels.sectionPrimi} pageIndex={1} />
+            <MenuSectionHeading title={labels.sectionPrimi} pageIndex={1} />
             {menu.primi.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
           </div>
         </div>
@@ -449,7 +459,7 @@ export function PageMainMenu() {
         {/* Right column */}
         <div className="flex flex-col gap-10">
           <div>
-            <MenuSectionHeading title={menu.labels.sectionSecondi} pageIndex={1} />
+            <MenuSectionHeading title={labels.sectionSecondi} pageIndex={1} />
             {menu.secondi.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
           </div>
 
@@ -469,7 +479,7 @@ export function PageMainMenu() {
                   letterSpacing: `${layout.headingLetterSpacing}em`,
                   marginBottom:  `${layout.itemGapPx * 0.25}px`,
                 }}>
-              {menu.labels.coverHeading}
+              {labels.coverHeading}
             </h3>
             <ul className="font-body" style={{ opacity: 'var(--text-opacity)', fontSize: `${pt1.itemDescSize}em` }}>
               {menu.rules.slice(0, 4).map((rule, idx) => (
@@ -495,6 +505,7 @@ export function PageMainMenu() {
 export function PageAdditions() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
+  const labels  = useMenuLabels();
   const accent  = settings.accentColor;
   const rootRef = usePageRootRef();
   const pt2     = layout.pageText[2];
@@ -520,7 +531,7 @@ export function PageAdditions() {
               paddingLeft:   `${layout.pagePaddingH * 0.4}rem`,
               paddingRight:  `${layout.pagePaddingH * 0.4}rem`,
             }}>
-          {menu.labels.additionsTitle}
+          {labels.additionsTitle}
         </h1>
       </div>
 
@@ -528,18 +539,18 @@ export function PageAdditions() {
         {/* Left column */}
         <div className="flex flex-col gap-10">
           <div>
-            <MenuSectionHeading title={menu.labels.sectionContorni} pageIndex={2} />
+            <MenuSectionHeading title={labels.sectionContorni} pageIndex={2} />
             {menu.contorni.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
           </div>
           <div>
-            <MenuSectionHeading title={menu.labels.sectionMenuBaby} pageIndex={2} />
+            <MenuSectionHeading title={labels.sectionMenuBaby} pageIndex={2} />
             {menu.menuBaby.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
           </div>
         </div>
 
         {/* Right column */}
         <div className="flex flex-col">
-          <MenuSectionHeading title={menu.labels.sectionDessert} pageIndex={2} />
+          <MenuSectionHeading title={labels.sectionDessert} pageIndex={2} />
           {menu.dessert.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
         </div>
       </div>
@@ -686,6 +697,7 @@ export function PageAllergens() {
 export function PageCoverMenu() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
+  const labels           = useMenuLabels();
   const accent           = settings.accentColor;
   const hasLogo          = layout.logoPosition !== 'hidden';
   const reservedTop      = hasLogo ? layout.logoSize + 8 : 0;
@@ -773,7 +785,7 @@ export function PageCoverMenu() {
                 marginBottom:  `${layout.coverCardPaddingV * 0.6}rem`,
               }}
             >
-              {menu.labels.coverHeading}
+              {labels.coverHeading}
             </h2>
             <ul style={{ marginBottom: `${layout.coverCardPaddingV * 0.5}rem` }}>
               {menu.rules.map((rule, idx) => (
@@ -824,18 +836,18 @@ export function PageCoverMenu() {
           {/* Colonna sinistra */}
           <div className="flex flex-col gap-10">
             <div>
-              <MenuSectionHeading title={menu.labels.sectionAntipasti} pageIndex={1} />
+              <MenuSectionHeading title={labels.sectionAntipasti} pageIndex={1} />
               {menu.antipasti.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
             </div>
             <div>
-              <MenuSectionHeading title={menu.labels.sectionPrimi} pageIndex={1} />
+              <MenuSectionHeading title={labels.sectionPrimi} pageIndex={1} />
               {menu.primi.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
             </div>
           </div>
           {/* Colonna destra */}
           <div className="flex flex-col gap-10">
             <div>
-              <MenuSectionHeading title={menu.labels.sectionSecondi} pageIndex={1} />
+              <MenuSectionHeading title={labels.sectionSecondi} pageIndex={1} />
               {menu.secondi.map(item => <MenuListItem key={item.id} item={item} pageIndex={1} />)}
             </div>
             {/* Riepilogo prezzi */}
@@ -856,7 +868,7 @@ export function PageCoverMenu() {
                   marginBottom:  `${layout.itemGapPx * 0.25}px`,
                 }}
               >
-                {menu.labels.coverHeading}
+                {labels.coverHeading}
               </h3>
               <ul className="font-body" style={{ opacity: 'var(--text-opacity)', fontSize: `${pt1.itemDescSize}em` }}>
                 {menu.rules.slice(0, 4).map((rule, idx) => (
@@ -887,7 +899,7 @@ export function PageCoverMenu() {
               (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
             }}
           >
-            {menu.labels.additionsTitle}
+            {labels.additionsTitle}
           </button>
           <button
             onClick={openSpecial}
@@ -901,7 +913,7 @@ export function PageCoverMenu() {
               (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
             }}
           >
-            {menu.labels.specialTitle}&nbsp;{menu.labels.specialSubtitle}
+            {labels.specialTitle}&nbsp;{labels.specialSubtitle}
           </button>
         </div>
 
@@ -922,6 +934,7 @@ const DOUBLEBG_GRADIENT =
 export function PageAdditionsAllergens() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout, homePage } = state;
+  const labels          = useMenuLabels();
   const accent          = settings.accentColor;
   const rootRef         = usePageRootRef();
   const pt2             = layout.pageText[2];
@@ -973,22 +986,22 @@ export function PageAdditionsAllergens() {
               paddingRight:  `${layout.pagePaddingH * 0.4}rem`,
             }}
           >
-            {menu.labels.additionsTitle}
+            {labels.additionsTitle}
           </h1>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 flex-grow">
           <div className="flex flex-col gap-10">
             <div>
-              <MenuSectionHeading title={menu.labels.sectionContorni} pageIndex={2} />
+              <MenuSectionHeading title={labels.sectionContorni} pageIndex={2} />
               {menu.contorni.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
             </div>
             <div>
-              <MenuSectionHeading title={menu.labels.sectionMenuBaby} pageIndex={2} />
+              <MenuSectionHeading title={labels.sectionMenuBaby} pageIndex={2} />
               {menu.menuBaby.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
             </div>
           </div>
           <div className="flex flex-col">
-            <MenuSectionHeading title={menu.labels.sectionDessert} pageIndex={2} />
+            <MenuSectionHeading title={labels.sectionDessert} pageIndex={2} />
             {menu.dessert.map(item => <MenuListItem key={item.id} item={item} pageIndex={2} />)}
           </div>
         </div>
@@ -1024,6 +1037,7 @@ export function PageAdditionsAllergens() {
 export function PageSpecial() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout, homePage } = state;
+  const labels  = useMenuLabels();
   const accent  = settings.accentColor;
   const rootRef = usePageRootRef();
   const pt4     = layout.pageText[4] ?? layout.pageText[3];
@@ -1076,7 +1090,7 @@ export function PageSpecial() {
             letterSpacing: '0.2em',
           }}
         >
-          {menu.labels.specialTitle}
+          {labels.specialTitle}
         </h1>
         <h2
           className="font-title text-accent uppercase"
@@ -1086,7 +1100,7 @@ export function PageSpecial() {
             opacity: 0.75,
           }}
         >
-          {menu.labels.specialSubtitle}
+          {labels.specialSubtitle}
         </h2>
         <div
           style={{

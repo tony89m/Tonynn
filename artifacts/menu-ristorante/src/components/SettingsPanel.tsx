@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { useStore, MenuItem, MenuItemBox, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings, HomePageSettings, HomePageButton } from '../lib/store';
 import { exportMenuPdf, exportSpecialPdf, exportWinePdf } from '../lib/pdfExport';
+import { useLanguage } from '../lib/languageContext';
+import { LANGUAGE_FLAGS, LANGUAGE_NAMES } from '../lib/translations';
 import { ALLERGENS, autoDetectAllergens } from '../lib/allergens';
 import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -3259,6 +3261,10 @@ function TabLayout() {
 function TabExport() {
   const { state } = useStore();
   const { menu, settings, wineList } = state;
+  const { language, setLanguage, getLabels, getExtra } = useLanguage();
+  const translatedLabels = getLabels(menu.labels);
+  const extra = getExtra();
+  const override = { labels: translatedLabels, ...extra };
 
   const exports: Array<{
     id: string;
@@ -3272,14 +3278,14 @@ function TabExport() {
       label: 'Menù',
       sublabel: 'Copertina con regole + tutte le portate visibili',
       color: settings.accentColor || '#d4a843',
-      fn: () => exportMenuPdf(menu, settings),
+      fn: () => exportMenuPdf(menu, settings, override),
     },
     {
       id: 'special',
       label: 'Special',
       sublabel: 'Lista delle voci speciali del giorno',
       color: settings.accentColor || '#d4a843',
-      fn: () => exportSpecialPdf(menu, settings),
+      fn: () => exportSpecialPdf(menu, settings, override),
     },
     {
       id: 'vini',
@@ -3292,6 +3298,35 @@ function TabExport() {
 
   return (
     <div className="space-y-5 pb-10">
+      {/* Selettore lingua */}
+      <div className="rounded-xl p-4 space-y-3" style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <p className="text-sm text-zinc-300 font-medium">Lingua</p>
+        <p className="text-xs text-zinc-500 leading-relaxed -mt-1">
+          Seleziona la lingua per la visualizzazione del menù e l'esportazione PDF.
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {(['it', 'fr', 'es', 'de'] as const).map(lang => (
+            <button
+              key={lang}
+              onClick={() => setLanguage(lang)}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-all"
+              style={{
+                background: language === lang
+                  ? 'rgba(var(--color-accent-rgb,212,168,67),0.15)'
+                  : 'rgba(255,255,255,0.04)',
+                border: language === lang
+                  ? '1px solid rgba(var(--color-accent-rgb,212,168,67),0.4)'
+                  : '1px solid rgba(255,255,255,0.08)',
+                color: language === lang ? 'var(--color-accent)' : 'rgba(255,255,255,0.65)',
+              }}
+            >
+              <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>{LANGUAGE_FLAGS[lang]}</span>
+              <span style={{ fontSize: '0.8rem', letterSpacing: '0.03em' }}>{LANGUAGE_NAMES[lang]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Intro */}
       <div className="rounded-xl p-4" style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.07)' }}>
         <p className="text-sm text-zinc-300 font-medium mb-1">Scarica PDF</p>

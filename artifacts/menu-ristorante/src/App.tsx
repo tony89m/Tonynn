@@ -9,6 +9,110 @@ import { WineOverlay } from './components/wine/WineOverlay';
 import { BeveragesOverlay } from './components/beverages/BeveragesOverlay';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronUp, Home, BookOpen, X } from 'lucide-react';
+import { LanguageProvider, useLanguage } from './lib/languageContext';
+import { LANGUAGE_FLAGS, LANGUAGE_NAMES } from './lib/translations';
+import type { Language } from './lib/translations';
+
+// ---------------------------------------------------------------------------
+// Language switcher — flag button + dropdown
+// ---------------------------------------------------------------------------
+function LanguageSwitcher() {
+  const { language, setLanguage } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  const langs: Language[] = ['it', 'fr', 'es', 'de'];
+
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      {/* Trigger button */}
+      <button
+        onClick={() => setOpen(o => !o)}
+        aria-label="Cambia lingua"
+        title="Cambia lingua / Change language"
+        style={{
+          width: 28, height: 28,
+          borderRadius: '50%',
+          border: '1px solid rgba(var(--color-accent-rgb,212,168,67),0.22)',
+          background: open ? 'rgba(var(--color-accent-rgb,212,168,67),0.18)' : 'rgba(0,0,0,0.32)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'pointer',
+          fontSize: '0.9rem', lineHeight: 1,
+          transition: 'background 0.2s',
+        }}
+      >
+        {LANGUAGE_FLAGS[language]}
+      </button>
+
+      {/* Dropdown */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="lang-dropdown"
+            initial={{ opacity: 0, y: -6, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.15 } }}
+            exit={{ opacity: 0, y: -4, scale: 0.95, transition: { duration: 0.12 } }}
+            style={{
+              position: 'absolute', top: 'calc(100% + 6px)', right: 0,
+              background: 'rgba(14,14,14,0.97)',
+              backdropFilter: 'blur(16px)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: 12,
+              padding: 4,
+              minWidth: 148,
+              zIndex: 200,
+              boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
+            }}
+          >
+            {langs.map(lang => (
+              <button
+                key={lang}
+                onClick={() => { setLanguage(lang); setOpen(false); }}
+                style={{
+                  width: '100%',
+                  display: 'flex', alignItems: 'center', gap: 9,
+                  padding: '7px 11px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: language === lang
+                    ? 'rgba(var(--color-accent-rgb,212,168,67),0.15)'
+                    : 'transparent',
+                  cursor: 'pointer',
+                  color: language === lang ? 'var(--color-accent)' : 'rgba(255,255,255,0.72)',
+                  fontSize: '0.79rem',
+                  letterSpacing: '0.04em',
+                  textAlign: 'left',
+                  transition: 'background 0.15s',
+                }}
+                onMouseEnter={e => {
+                  if (language !== lang)
+                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.05)';
+                }}
+                onMouseLeave={e => {
+                  if (language !== lang)
+                    (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
+                }}
+              >
+                <span style={{ fontSize: '1.15rem' }}>{LANGUAGE_FLAGS[lang]}</span>
+                <span>{LANGUAGE_NAMES[lang]}</span>
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 const MAIN_PAGES = [
   { id: 'cover',     component: PageCoverMenu },
@@ -206,6 +310,23 @@ function AppContent() {
             </motion.div>
           </AnimatePresence>
 
+          {/* Language switcher — visible only on the home page */}
+          <AnimatePresence>
+            {isHomePage && (
+              <motion.div
+                key="lang-switcher"
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.7 }}
+                transition={{ duration: 0.22 }}
+                className="absolute z-50"
+                style={{ top: 8, right: 44 }}
+              >
+                <LanguageSwitcher />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Top-right nav buttons: back (prev page) + home (page 0).
               Appear when not on the first page, sized to match arrowSize setting. */}
           <AnimatePresence>
@@ -401,7 +522,9 @@ function AppContent() {
 function App() {
   return (
     <StoreProvider>
-      <AppContent />
+      <LanguageProvider>
+        <AppContent />
+      </LanguageProvider>
     </StoreProvider>
   );
 }
