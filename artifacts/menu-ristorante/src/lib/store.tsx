@@ -74,6 +74,14 @@ export interface HomePageButton {
   /** ID of the target section: 'cover' | 'main' | 'additions' | 'special' | future custom IDs */
   targetPageId: string;
   visible: boolean;
+  /** Show only from this time (HH:MM, 24 h). Empty string = always show. */
+  showFrom: string;
+  /** Show only until this time (HH:MM, 24 h). Empty string = always show. */
+  showTo: string;
+  /** Background image shown on the section page this button opens */
+  sectionBgImage: { url: string; opacity: number };
+  /** Vignette depth effect on the section page this button opens */
+  sectionDoubleBg: boolean;
 }
 
 export interface HomePageSettings {
@@ -132,10 +140,10 @@ export const defaultHomePage: HomePageSettings = {
   buttonsHAlign: 'center',
   buttonsVAlign: 'center',
   buttons: [
-    { id: 'btn_menu',    mode: 'text', label: 'Menù',          imageUrl: '', imageHeight: 48, targetPageId: 'cover',     visible: true },
-    { id: 'btn_special', mode: 'text', label: 'Special',       imageUrl: '', imageHeight: 48, targetPageId: 'special',   visible: true },
-    { id: 'btn_wines',   mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines',    visible: true },
-    { id: 'btn_drinks',  mode: 'text', label: 'Bevande',        imageUrl: '', imageHeight: 48, targetPageId: 'beverages', visible: false },
+    { id: 'btn_menu',    mode: 'text', label: 'Menù',           imageUrl: '', imageHeight: 48, targetPageId: 'cover',     visible: true,  showFrom: '', showTo: '', sectionBgImage: { url: '', opacity: 25 }, sectionDoubleBg: false },
+    { id: 'btn_special', mode: 'text', label: 'Special',        imageUrl: '', imageHeight: 48, targetPageId: 'special',   visible: true,  showFrom: '', showTo: '', sectionBgImage: { url: '', opacity: 25 }, sectionDoubleBg: false },
+    { id: 'btn_wines',   mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines',     visible: true,  showFrom: '', showTo: '', sectionBgImage: { url: '', opacity: 25 }, sectionDoubleBg: false },
+    { id: 'btn_drinks',  mode: 'text', label: 'Bevande',        imageUrl: '', imageHeight: 48, targetPageId: 'beverages', visible: false, showFrom: '', showTo: '', sectionBgImage: { url: '', opacity: 25 }, sectionDoubleBg: false },
   ],
 };
 
@@ -389,6 +397,8 @@ export interface SettingsData {
   /** Navigation & home page buttons */
   fontButtons: string;
   fontSizeMultiplier: number;
+  /** Vignette depth effect on the Aggiunte al Menù page */
+  additionsDoubleBg: boolean;
   /** Per-group italic toggle */
   fontHeadingItalic:   boolean;
   fontTitleItalic:     boolean;
@@ -559,6 +569,7 @@ const defaultSettings: SettingsData = {
   fontBody:     "'Lato', sans-serif",
   fontButtons:  "'Playfair Display', serif",
   fontSizeMultiplier: 1,
+  additionsDoubleBg: false,
   fontHeadingItalic:   false,
   fontTitleItalic:     false,
   fontItemNameItalic:  true,
@@ -707,16 +718,28 @@ function safeHomePageButtons(raw: unknown): HomePageButton[] {
   if (!Array.isArray(raw)) return defaultHomePage.buttons.map(b => ({ ...b }));
   return raw
     .filter(b => b !== null && typeof b === 'object' && typeof (b as HomePageButton).id === 'string')
-    .map(b => ({
-      id:          String(b.id),
-      mode:        b.mode === 'image' ? 'image' : 'text',
-      label:       typeof b.label === 'string' ? b.label : '',
-      imageUrl:    typeof b.imageUrl === 'string' ? b.imageUrl : '',
-      imageHeight: (typeof b.imageHeight === 'number' && Number.isFinite(b.imageHeight))
-                     ? Math.min(200, Math.max(16, b.imageHeight)) : 48,
-      targetPageId: typeof b.targetPageId === 'string' ? b.targetPageId : 'cover',
-      visible:      typeof b.visible === 'boolean' ? b.visible : true,
-    }));
+    .map(b => {
+      const bi = (b.sectionBgImage && typeof b.sectionBgImage === 'object')
+        ? b.sectionBgImage as Record<string, unknown>
+        : {};
+      return {
+        id:          String(b.id),
+        mode:        b.mode === 'image' ? 'image' : 'text',
+        label:       typeof b.label === 'string' ? b.label : '',
+        imageUrl:    typeof b.imageUrl === 'string' ? b.imageUrl : '',
+        imageHeight: (typeof b.imageHeight === 'number' && Number.isFinite(b.imageHeight))
+                       ? Math.min(200, Math.max(16, b.imageHeight)) : 48,
+        targetPageId:    typeof b.targetPageId === 'string' ? b.targetPageId : 'cover',
+        visible:         typeof b.visible === 'boolean' ? b.visible : true,
+        showFrom:        typeof b.showFrom === 'string' ? b.showFrom : '',
+        showTo:          typeof b.showTo   === 'string' ? b.showTo   : '',
+        sectionBgImage: {
+          url:     typeof bi.url     === 'string' ? bi.url     : '',
+          opacity: typeof bi.opacity === 'number' ? Math.min(100, Math.max(0, bi.opacity)) : 25,
+        },
+        sectionDoubleBg: typeof b.sectionDoubleBg === 'boolean' ? b.sectionDoubleBg : false,
+      };
+    });
 }
 
 function safeHomePage(raw: unknown): HomePageSettings {
@@ -836,7 +859,7 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
         const hasSpecial = hp.buttons.some(b => b.targetPageId === 'special');
         if (!hasSpecial) {
           const menuIdx = hp.buttons.findIndex(b => b.targetPageId === 'cover');
-          const newBtn: HomePageButton = { id: 'btn_special', mode: 'text', label: 'Special', imageUrl: '', imageHeight: 48, targetPageId: 'special', visible: true };
+          const newBtn: HomePageButton = { id: 'btn_special', mode: 'text', label: 'Special', imageUrl: '', imageHeight: 48, targetPageId: 'special', visible: true, showFrom: '', showTo: '', sectionBgImage: { url: '', opacity: 25 }, sectionDoubleBg: false };
           if (menuIdx >= 0) hp.buttons.splice(menuIdx + 1, 0, newBtn);
           else hp.buttons.push(newBtn);
         }
@@ -953,7 +976,7 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
       result.homePage.buttons[winesIdx] = { ...result.homePage.buttons[winesIdx], visible: true };
     } else {
       const specialIdx = result.homePage.buttons.findIndex(b => b.targetPageId === 'special');
-      const wineBtn: HomePageButton = { id: 'btn_wines', mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines', visible: true };
+      const wineBtn: HomePageButton = { id: 'btn_wines', mode: 'text', label: 'Carta dei Vini', imageUrl: '', imageHeight: 48, targetPageId: 'wines', visible: true, showFrom: '', showTo: '', sectionBgImage: { url: '', opacity: 25 }, sectionDoubleBg: false };
       if (specialIdx >= 0) result.homePage.buttons.splice(specialIdx + 1, 0, wineBtn);
       else result.homePage.buttons.push(wineBtn);
     }
@@ -1032,7 +1055,7 @@ function parseRawState(parsed: Record<string, unknown>): StoreState {
       };
     } else {
       const winesIdx = result.homePage.buttons.findIndex(b => b.targetPageId === 'wines');
-      const bevBtn: HomePageButton = { id: 'btn_drinks', mode: 'text', label: 'Cocktail & Bevande', imageUrl: '', imageHeight: 48, targetPageId: 'beverages', visible: true };
+      const bevBtn: HomePageButton = { id: 'btn_drinks', mode: 'text', label: 'Cocktail & Bevande', imageUrl: '', imageHeight: 48, targetPageId: 'beverages', visible: true, showFrom: '', showTo: '', sectionBgImage: { url: '', opacity: 25 }, sectionDoubleBg: false };
       if (winesIdx >= 0) result.homePage.buttons.splice(winesIdx + 1, 0, bevBtn);
       else result.homePage.buttons.push(bevBtn);
     }
@@ -1168,7 +1191,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // ── Persist to localStorage on every change (crash recovery / fast load) ──
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 7 }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _schemaVer: 8 }));
     } catch (e) {
       console.warn('localStorage write failed (quota exceeded):', e);
     }
@@ -1241,7 +1264,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   /** Explicitly push current state to the server. Throws on failure. */
   const saveToServer = useCallback(async (): Promise<void> => {
-    await postToServer(JSON.stringify({ ...stateRef.current, _schemaVer: 7 }));
+    await postToServer(JSON.stringify({ ...stateRef.current, _schemaVer: 8 }));
     lastLocalEditRef.current = 0; // allow polling to resume now that state is saved
   }, [postToServer]);
 
@@ -1250,7 +1273,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
    * Uses the caller-supplied `updated` object so there is no stateRef timing dependency.
    */
   const saveWineListToServer = useCallback(async (updated: WineListState): Promise<void> => {
-    const merged = { ...stateRef.current, wineList: updated, _schemaVer: 7 };
+    const merged = { ...stateRef.current, wineList: updated, _schemaVer: 8 };
     await postToServer(JSON.stringify(merged));
     lastLocalEditRef.current = 0;
     setState(prev => ({ ...prev, wineList: updated }));
@@ -1262,7 +1285,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const saveBeveragesToServer = useCallback(async (updated: BeveragesState): Promise<void> => {
-    const merged = { ...stateRef.current, beverages: updated, _schemaVer: 7 };
+    const merged = { ...stateRef.current, beverages: updated, _schemaVer: 8 };
     await postToServer(JSON.stringify(merged));
     lastLocalEditRef.current = 0;
     setState(prev => ({ ...prev, beverages: updated }));

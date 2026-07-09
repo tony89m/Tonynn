@@ -177,12 +177,25 @@ function WineCover({ wl, onOpen, onSettings }: {
       }}
       onClick={onOpen}
     >
+      {/* Double background vignette */}
+      {wl.doubleBg && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1,
+            background:
+              'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%),' +
+              'linear-gradient(to bottom, rgba(255,255,255,0.04) 0%, transparent 40%, rgba(0,0,0,0.25) 100%)',
+          }}
+        />
+      )}
+
       {/* Settings gear — top-right */}
       <button
         onClick={e => { e.stopPropagation(); onSettings(); }}
         aria-label="Impostazioni"
         style={{
-          position: 'absolute', top: 16, right: 16,
+          position: 'absolute', top: 16, right: 16, zIndex: 10,
           width: 32, height: 32, borderRadius: '50%',
           border: `1px solid rgba(201,168,76,0.25)`,
           background: 'rgba(0,0,0,0.3)',
@@ -195,7 +208,7 @@ function WineCover({ wl, onOpen, onSettings }: {
 
       {/* Logo — top-left (below close button) */}
       {wl.coverLogoUrl && (
-        <div style={{ position: 'absolute', top: 50, left: 16 }}
+        <div style={{ position: 'absolute', top: 50, left: 16, zIndex: 10 }}
           onClick={e => e.stopPropagation()}>
           <img
             src={wl.coverLogoUrl}

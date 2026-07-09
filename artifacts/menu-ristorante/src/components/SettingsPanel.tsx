@@ -1700,7 +1700,7 @@ const KNOWN_PAGES_FOR_TARGET = [
 ] as const;
 
 function TabIngresso() {
-  const { state, updateHomePage } = useStore();
+  const { state, updateHomePage, updateSettings } = useStore();
   const { homePage } = state;
 
   const upd = <K extends keyof HomePageSettings>(key: K, val: HomePageSettings[K]) =>
@@ -1744,15 +1744,40 @@ function TabIngresso() {
     e.target.value = '';
   }, [updateHomePage]);
 
+  // Shared hidden file input for section background image uploads
+  const btnSecImgFileRef   = useRef<HTMLInputElement>(null);
+  const btnSecImgTargetRef = useRef<string>('');
+
+  const handleBtnSecImgFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const id   = btnSecImgTargetRef.current;
+    if (!file || !id) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      updateHomePage(prev => ({
+        ...prev,
+        buttons: prev.buttons.map(b => b.id === id
+          ? { ...b, sectionBgImage: { ...(b.sectionBgImage ?? { url: '', opacity: 25 }), url: reader.result as string } }
+          : b),
+      }));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }, [updateHomePage]);
+
   const addButton = () => {
     const newBtn: HomePageButton = {
-      id:          `btn_${Date.now()}`,
-      mode:        'text',
-      label:       'Nuovo pulsante',
-      imageUrl:    '',
-      imageHeight: 48,
-      targetPageId: 'cover',
-      visible:     true,
+      id:             `btn_${Date.now()}`,
+      mode:           'text',
+      label:          'Nuovo pulsante',
+      imageUrl:       '',
+      imageHeight:    48,
+      targetPageId:   'cover',
+      visible:        true,
+      showFrom:       '',
+      showTo:         '',
+      sectionBgImage: { url: '', opacity: 25 },
+      sectionDoubleBg: false,
     };
     updateHomePage(prev => ({ ...prev, buttons: [...prev.buttons, newBtn] }));
   };
@@ -1986,6 +2011,18 @@ function TabIngresso() {
             </div>
           </LayoutSection>
 
+          {/* ── Impostazioni sezione Aggiunte ── */}
+          <LayoutSection title="Pagina Aggiunte al Menù">
+            <p className="text-xs text-zinc-500 leading-relaxed">
+              Impostazioni visive specifiche per la pagina Aggiunte. Per immagine e vignette personalizzate, crea un pulsante nella Home che punta a «Aggiunte» e configura le impostazioni della sezione lì.
+            </p>
+            <Toggle
+              checked={state.settings.additionsDoubleBg ?? false}
+              onChange={v => updateSettings(prev => ({ ...prev, additionsDoubleBg: v }))}
+              label="Effetto vignette (doppio sfondo)"
+            />
+          </LayoutSection>
+
           {/* ── Pulsanti ── */}
           <LayoutSection title="Pulsanti di navigazione" defaultOpen>
             <p className="text-xs text-zinc-500 leading-relaxed">
@@ -2135,6 +2172,102 @@ function TabIngresso() {
                   </select>
                 </div>
 
+                {/* ── Orario di visibilità ── */}
+                <div className="space-y-1.5">
+                  <span className="text-xs text-zinc-400">Mostra solo dalle … alle … (vuoto = sempre)</span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="time"
+                      value={btn.showFrom ?? ''}
+                      onChange={e => updateBtn(btn.id, 'showFrom', e.target.value)}
+                      className="flex-1 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                      style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                    />
+                    <span className="text-xs text-zinc-500">—</span>
+                    <input
+                      type="time"
+                      value={btn.showTo ?? ''}
+                      onChange={e => updateBtn(btn.id, 'showTo', e.target.value)}
+                      className="flex-1 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                      style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                    />
+                    {(btn.showFrom || btn.showTo) && (
+                      <button
+                        onClick={() => updateHomePage(prev => ({
+                          ...prev,
+                          buttons: prev.buttons.map(b => b.id === btn.id ? { ...b, showFrom: '', showTo: '' } : b),
+                        }))}
+                        className="shrink-0 text-zinc-600 hover:text-red-400 transition-colors"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                  {(btn.showFrom || btn.showTo) && (
+                    <p className="text-xs text-zinc-600 leading-snug">
+                      {btn.showFrom && btn.showTo
+                        ? `Visibile dalle ${btn.showFrom} alle ${btn.showTo}`
+                        : btn.showFrom
+                          ? `Visibile dalle ${btn.showFrom} in poi`
+                          : `Visibile fino alle ${btn.showTo}`}
+                    </p>
+                  )}
+                </div>
+
+                {/* ── Immagine di sfondo sezione ── */}
+                <div className="space-y-1.5">
+                  <span className="text-xs text-zinc-400">Immagine di sfondo sezione</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => { btnSecImgTargetRef.current = btn.id; btnSecImgFileRef.current?.click(); }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-zinc-800 border border-white/10 text-zinc-300 hover:border-white/30 hover:text-white transition-colors shrink-0"
+                    >
+                      <Upload className="w-3 h-3" />
+                      Carica
+                    </button>
+                    <input
+                      type={(btn.sectionBgImage?.url ?? '').startsWith('data:') ? 'text' : 'url'}
+                      placeholder="oppure URL immagine…"
+                      readOnly={(btn.sectionBgImage?.url ?? '').startsWith('data:')}
+                      className="flex-1 min-w-0 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none"
+                      style={{ background: '#252525', border: '1px solid rgba(255,255,255,0.08)' }}
+                      value={(btn.sectionBgImage?.url ?? '').startsWith('data:')
+                        ? '📷 Immagine dal dispositivo'
+                        : (btn.sectionBgImage?.url ?? '')}
+                      onChange={e => {
+                        if (!(btn.sectionBgImage?.url ?? '').startsWith('data:'))
+                          updateBtn(btn.id, 'sectionBgImage', { ...(btn.sectionBgImage ?? { url: '', opacity: 25 }), url: e.target.value });
+                      }}
+                    />
+                    {btn.sectionBgImage?.url && (
+                      <button
+                        onClick={() => updateBtn(btn.id, 'sectionBgImage', { url: '', opacity: 25 })}
+                        className="shrink-0 text-zinc-600 hover:text-red-400 transition-colors"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                  {btn.sectionBgImage?.url && (
+                    <SliderRow
+                      label="Opacità sfondo"
+                      value={btn.sectionBgImage.opacity ?? 25}
+                      min={5}
+                      max={80}
+                      step={5}
+                      display={`${btn.sectionBgImage.opacity ?? 25}%`}
+                      onChange={v => updateBtn(btn.id, 'sectionBgImage', { ...(btn.sectionBgImage ?? { url: '', opacity: 25 }), opacity: v })}
+                    />
+                  )}
+                </div>
+
+                {/* ── Doppio sfondo sezione ── */}
+                <Toggle
+                  checked={btn.sectionDoubleBg ?? false}
+                  onChange={v => updateBtn(btn.id, 'sectionDoubleBg', v)}
+                  label="Effetto vignette sulla sezione"
+                />
+
                 {/* Visibility */}
                 <Toggle
                   checked={btn.visible}
@@ -2160,6 +2293,14 @@ function TabIngresso() {
               accept="image/*"
               className="hidden"
               onChange={handleBtnImgFile}
+            />
+            {/* Shared hidden input for section background image uploads */}
+            <input
+              ref={btnSecImgFileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleBtnSecImgFile}
             />
           </LayoutSection>
         </>

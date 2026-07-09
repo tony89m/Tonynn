@@ -1,5 +1,5 @@
-import React, { useRef, useEffect, useContext, useCallback } from 'react';
-import { useStore, FooterImage, LayoutSettings } from '../lib/store';
+import React, { useRef, useEffect, useContext, useCallback, useState } from 'react';
+import { useStore, FooterImage, LayoutSettings, HomePageButton } from '../lib/store';
 import { ALLERGENS } from '../lib/allergens';
 import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 import { PageScrollContext } from '../lib/pageScrollContext';
@@ -93,7 +93,27 @@ export function PageHome() {
   const accent = settings.accentColor;
   const rootRef = usePageRootRef();
 
-  const visibleButtons = homePage.buttons.filter(b => b.visible);
+  // Re-evaluate time-based button visibility every minute
+  const [, setMinuteTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setMinuteTick(t => t + 1), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const isButtonVisibleNow = (btn: HomePageButton) => {
+    if (!btn.visible) return false;
+    const from = btn.showFrom ?? '';
+    const to   = btn.showTo   ?? '';
+    if (!from && !to) return true;
+    const now  = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if (from && !to) return hhmm >= from;
+    if (!from && to) return hhmm <  to;
+    if (from <= to)  return hhmm >= from && hhmm < to;
+    return hhmm >= from || hhmm < to; // through midnight
+  };
+
+  const visibleButtons = homePage.buttons.filter(isButtonVisibleNow);
 
   const btnColor       = homePage.buttonColor      || accent;
   const btnTextColor   = homePage.buttonTextColor  || btnColor;
@@ -891,12 +911,17 @@ export function PageCoverMenu() {
   );
 }
 
+// Shared vignette gradient for per-section doubleBg overlays
+const DOUBLEBG_GRADIENT =
+  'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%),' +
+  'linear-gradient(to bottom, rgba(255,255,255,0.04) 0%, transparent 40%, rgba(0,0,0,0.25) 100%)';
+
 // ---------------------------------------------------------------------------
 // Page — Aggiunte al Menù + Allergeni (merged, single scroll)
 // ---------------------------------------------------------------------------
 export function PageAdditionsAllergens() {
   const { state } = useStore();
-  const { menu, settings, footerImages, layout } = state;
+  const { menu, settings, footerImages, layout, homePage } = state;
   const accent          = settings.accentColor;
   const rootRef         = usePageRootRef();
   const pt2             = layout.pageText[2];
@@ -907,8 +932,32 @@ export function PageAdditionsAllergens() {
     paddingBottom: `${layout.pagePaddingV + 2}rem`,
   };
 
+  // Per-section settings: look for a home-page button targeting 'additions'
+  const additionsBtn    = homePage.buttons.find(b => b.targetPageId === 'additions');
+  const addSectionBgImg = additionsBtn?.sectionBgImage;
+  const addDoubleBg     = additionsBtn?.sectionDoubleBg ?? settings.additionsDoubleBg ?? false;
+
   return (
-    <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative">
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {/* Per-section background image */}
+      {addSectionBgImg?.url && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none',
+            backgroundImage: `url(${addSectionBgImg.url})`,
+            backgroundSize: 'cover', backgroundPosition: 'center',
+            opacity: (addSectionBgImg.opacity ?? 25) / 100,
+          }}
+        />
+      )}
+      {/* Per-section vignette */}
+      {addDoubleBg && (
+        <div aria-hidden="true"
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1, background: DOUBLEBG_GRADIENT }}
+        />
+      )}
+    <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative" style={{ zIndex: 2 }}>
 
       {/* ── AGGIUNTE (prima schermata) ── */}
       <div className="flex flex-col flex-shrink-0 relative" style={{ ...outerPad, minHeight: '100dvh' }}>
@@ -963,18 +1012,26 @@ export function PageAdditionsAllergens() {
         <FooterImages images={footerImages} pageIndex={3} />
       </div>
     </div>
+    </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 // Page 3 (overlay) — Special Menu
 // ---------------------------------------------------------------------------
+
+
 export function PageSpecial() {
   const { state } = useStore();
-  const { menu, settings, footerImages, layout } = state;
+  const { menu, settings, footerImages, layout, homePage } = state;
   const accent  = settings.accentColor;
   const rootRef = usePageRootRef();
   const pt4     = layout.pageText[4] ?? layout.pageText[3];
+
+  // Per-section settings from the home-page button that targets 'special'
+  const specialBtn      = homePage.buttons.find(b => b.targetPageId === 'special');
+  const sectionBgImg    = specialBtn?.sectionBgImage;
+  const sectionDoubleBg = specialBtn?.sectionDoubleBg ?? false;
 
   const outerPad: React.CSSProperties = {
     paddingLeft:   `${layout.pagePaddingH}rem`,
@@ -984,12 +1041,31 @@ export function PageSpecial() {
   };
 
   return (
-    <div
-      ref={rootRef}
-      className="w-full h-full flex flex-col items-center overflow-y-auto relative"
-      style={outerPad}
-    >
-
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {/* Per-section background image */}
+      {sectionBgImg?.url && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none',
+            backgroundImage: `url(${sectionBgImg.url})`,
+            backgroundSize: 'cover', backgroundPosition: 'center',
+            opacity: (sectionBgImg.opacity ?? 25) / 100,
+          }}
+        />
+      )}
+      {/* Per-section vignette */}
+      {sectionDoubleBg && (
+        <div aria-hidden="true"
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1, background: DOUBLEBG_GRADIENT }}
+        />
+      )}
+      {/* Scrollable content */}
+      <div
+        ref={rootRef}
+        className="w-full h-full flex flex-col items-center overflow-y-auto relative"
+        style={{ ...outerPad, zIndex: 2 }}
+      >
 
       {/* Centered title */}
       <div className="w-full text-center" style={{ marginBottom: `${layout.pagePaddingV * 0.8}rem` }}>
@@ -1055,6 +1131,7 @@ export function PageSpecial() {
 
       <FooterImages images={footerImages} pageIndex={3} />
 
+      </div>
     </div>
   );
 }

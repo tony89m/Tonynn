@@ -1,2 +1,4 @@
 - [Server-sync architecture](server-sync-arch.md) — menu state in PostgreSQL so all visitors see the same data; admin verifies password server-side.
-- [Wine list feature](wine-list-arch.md) — WineOverlay overlay (cover + list + settings) added; state lives in StoreState.wineList; schema v5 migration auto-enables btn_wines.
+- [Wine list feature](wine-list-arch.md) — WineOverlay (cover + list + settings) added; state lives in StoreState.wineList; schema v5 migration auto-enables btn_wines.
+- [Per-section settings architecture](per-section-settings-arch.md) — HomePageButton carries sectionBgImage+sectionDoubleBg per-section visual config; PageSpecial reads from the 'special' button; PageAdditionsAllergens falls back to settings.additionsDoubleBg; schema v8.
+- [Home button time-range visibility](home-btn-time-range.md) — showFrom/showTo (HH:MM) on HomePageButton; PageHome ticks every 60 s; midnight-crossing handled (from>to = OR logic).
