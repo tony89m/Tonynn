@@ -9,6 +9,7 @@ import {
   ChevronUp, ChevronDown, Loader2, Check, Image as ImageIcon,
 } from 'lucide-react';
 import { useStore, BeveragesState, DrinkCategory, DrinkItem } from '../../lib/store';
+import { useLanguage } from '../../lib/languageContext';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -394,6 +395,7 @@ export function BeveragesOverlay({ onClose }: { onClose: () => void }) {
 // ---------------------------------------------------------------------------
 function BeveragesView({ bev }: { bev: BeveragesState }) {
   const accent = bev.accentColor;
+  const { translatedContent } = useLanguage();
 
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 1.5rem' }}>
@@ -420,6 +422,7 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
       {bev.categories.map(cat => {
         const visible = cat.items.filter(i => i.visible);
         if (!visible.length) return null;
+        const catDisplayName = translatedContent?.bevCategories[cat.id] ?? cat.name;
         return (
           <div key={cat.id} style={{ marginBottom: '2rem' }}>
             {/* Category heading */}
@@ -433,12 +436,16 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
                 textTransform: 'uppercase',
                 margin: 0,
                 fontWeight: 700,
-              }}>{cat.name}</h3>
+              }}>{catDisplayName}</h3>
               <div style={{ flex: 1, height: 1, background: accent, opacity: 0.2 }} />
             </div>
 
             {/* Items */}
-            {visible.map(item => (
+            {visible.map(item => {
+              const tItem = translatedContent?.bevItems[item.id];
+              const itemName = tItem?.name || item.name;
+              const itemDesc = tItem !== undefined ? tItem.description : item.description;
+              return (
               <div key={item.id} style={{ padding: '0.45rem 0' }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                   <span style={{
@@ -448,7 +455,7 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
                     fontWeight: 500,
                     fontStyle: 'var(--app-font-item-name-style, normal)' as React.CSSProperties['fontStyle'],
                     flexShrink: 0,
-                  }}>{item.name}</span>
+                  }}>{itemName}</span>
                   <span style={{
                     flex: 1,
                     borderBottom: `1px dotted ${accent}60`,
@@ -466,7 +473,7 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
                     }}>{item.price}</span>
                   )}
                 </div>
-                {item.description && (
+                {itemDesc && (
                   <div style={{
                     fontFamily: bev.itemNameFont || 'inherit',
                     fontSize: `${bev.descSize}rem`,
@@ -474,10 +481,11 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
                     marginTop: 2,
                     lineHeight: 1.45,
                     fontStyle: 'var(--app-font-item-name-style, normal)' as React.CSSProperties['fontStyle'],
-                  }}>{item.description}</div>
+                  }}>{itemDesc}</div>
                 )}
               </div>
-            ))}
+            );})}
+
           </div>
         );
       })}

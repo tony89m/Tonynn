@@ -11,13 +11,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronUp, Home, BookOpen, X } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './lib/languageContext';
 import { LANGUAGE_FLAGS, LANGUAGE_NAMES } from './lib/translations';
-import type { Language } from './lib/translations';
+import type { Language, TranslationPayload } from './lib/translations';
 
 // ---------------------------------------------------------------------------
 // Language switcher — flag button + dropdown
 // ---------------------------------------------------------------------------
 function LanguageSwitcher() {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, isTranslating } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -51,7 +51,11 @@ function LanguageSwitcher() {
           transition: 'background 0.2s',
         }}
       >
-        {LANGUAGE_FLAGS[language]}
+        {isTranslating ? (
+          <span style={{ fontSize: '0.7rem', animation: 'spin 1s linear infinite', display: 'inline-block' }}>⏳</span>
+        ) : (
+          LANGUAGE_FLAGS[language]
+        )}
       </button>
 
       {/* Dropdown */}
@@ -125,7 +129,30 @@ function AppContent() {
   const { state } = useStore();
   // Subscribe to language changes — forces the current page component to re-render
   // with translated labels whenever the user switches language.
-  const { language } = useLanguage();
+  const { language, requestTranslation } = useLanguage();
+
+  // Trigger AI translation of all menu content when the user picks a non-Italian language.
+  // We intentionally do NOT include `state` in deps: we translate at the moment of language
+  // switch using the current menu snapshot, rather than on every admin edit.
+  useEffect(() => {
+    if (language === 'it') return;
+    const { menu, beverages, wineList, homePage } = state;
+    const payload: TranslationPayload = {
+      menuItems: [
+        ...menu.antipasti, ...menu.primi, ...menu.secondi,
+        ...menu.contorni, ...menu.dessert, ...menu.menuBaby, ...menu.special,
+      ].map(i => ({ id: i.id, name: i.name, description: i.description })),
+      bevCategories:  beverages.categories.map(c => ({ id: c.id, name: c.name })),
+      bevItems:       beverages.categories.flatMap(c => c.items)
+                        .map(i => ({ id: i.id, name: i.name, description: i.description })),
+      wineCategories: wineList.categories.map(c => ({ id: c.id, name: c.name })),
+      wineItems:      wineList.categories.flatMap(c => c.items)
+                        .map(i => ({ id: i.id, name: i.name, description: i.description })),
+      homeButtons:    homePage.buttons.map(b => ({ id: b.id, label: b.label })),
+    };
+    requestTranslation(payload);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language]); // Only re-translate on language switch, not on every store edit
   const [currentPage, setCurrentPage] = useState(0);
   const [direction, setDirection]     = useState(1);
   const [atBottom, setAtBottom]       = useState(false);

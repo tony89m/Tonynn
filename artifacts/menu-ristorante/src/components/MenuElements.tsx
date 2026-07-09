@@ -1,5 +1,6 @@
 import React from 'react';
 import { MenuItem, useStore } from '../lib/store';
+import { useLanguage } from '../lib/languageContext';
 
 function hexToRgba(hex: string, alpha: number): string {
   const h = (hex ?? '').replace('#', '');
@@ -56,6 +57,11 @@ export function MenuListItem({
   const pt = pageText[pageIndex] ?? pageText[0];
   const { itemNameSize, itemDescSize } = pt;
 
+  const { translatedContent } = useLanguage();
+  const tItem = translatedContent?.menuItems[item.id];
+  const displayName = tItem?.name || item.name;
+  const displayDesc = tItem !== undefined ? tItem.description : item.description;
+
   if (!item.visible) return null;
 
   const box = item.box?.enabled ? item.box : null;
@@ -78,7 +84,7 @@ export function MenuListItem({
           className="font-item-name font-semibold tracking-wide"
           style={{ fontSize: `${itemNameSize}em`, color: 'var(--color-item-name)' }}
         >
-          {item.name}
+          {displayName}
         </span>
         {showPrices && item.price && (
           <>
@@ -92,7 +98,7 @@ export function MenuListItem({
           </>
         )}
       </div>
-      {item.description && (
+      {displayDesc && (
         <div
           className="pl-6 font-item-desc leading-relaxed"
           style={{
@@ -102,7 +108,7 @@ export function MenuListItem({
             marginTop: '0.35em',
           }}
         >
-          {item.description}
+          {displayDesc}
         </div>
       )}
       {(item.allergens?.length ?? 0) > 0 && (

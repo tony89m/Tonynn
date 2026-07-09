@@ -5,6 +5,7 @@ import {
   ChevronDown, ChevronRight, Save, Wine, Image as ImageIcon, Pipette,
 } from 'lucide-react';
 import { useStore, WineItem, WineListState, defaultWineList } from '../../lib/store';
+import { useLanguage } from '../../lib/languageContext';
 
 const EASING: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -245,6 +246,7 @@ function WineCover({ wl, onOpen, onSettings }: {
 function WineListPage({ wl, onBack, onSettings }: {
   wl: WineListState; onBack: () => void; onSettings: () => void;
 }) {
+  const { translatedContent } = useLanguage();
   const visibleCats = wl.categories.filter(cat => cat.items.some(it => it.visible));
 
   return (
@@ -304,7 +306,9 @@ function WineListPage({ wl, onBack, onSettings }: {
             Nessun vino disponibile
           </div>
         )}
-        {visibleCats.map((cat, ci) => (
+        {visibleCats.map((cat, ci) => {
+          const catDisplayName = translatedContent?.wineCategories[cat.id] ?? cat.name;
+          return (
           <div key={cat.id} style={{ marginBottom: ci < visibleCats.length - 1 ? 40 : 0 }}>
             {/* Category heading */}
             <div style={{ textAlign: 'center', marginBottom: 14 }}>
@@ -313,20 +317,24 @@ function WineListPage({ wl, onBack, onSettings }: {
                 textTransform: 'uppercase', color: wl.categoryColor,
                 fontWeight: 600, fontFamily: "'Cinzel', serif",
               }}>
-                {cat.name}
+                {catDisplayName}
               </div>
               <Divider color={wl.accentColor} style={{ marginTop: 8 }} />
             </div>
 
             {/* Wine items */}
-            {cat.items.filter(it => it.visible).map(item => (
+            {cat.items.filter(it => it.visible).map(item => {
+              const tItem = translatedContent?.wineItems[item.id];
+              const wineName = tItem?.name || item.name;
+              const wineDesc = tItem !== undefined ? tItem.description : item.description;
+              return (
               <div key={item.id} style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                   <span style={{
                     fontStyle: 'italic', fontSize: `${wl.wineNameSize ?? 0.96}rem`, fontWeight: 400,
                     color: wl.wineNameColor, whiteSpace: 'nowrap', flexShrink: 0,
                   }}>
-                    {item.name}
+                    {wineName}
                   </span>
                   {item.year && (
                     <span style={{ fontSize: `${(wl.wineNameSize ?? 0.96) * 0.7}rem`, color: wl.wineNameColor, opacity: 0.5, flexShrink: 0, marginLeft: 4 }}>
@@ -344,19 +352,21 @@ function WineListPage({ wl, onBack, onSettings }: {
                     {item.price}
                   </span>
                 </div>
-                {item.description && (
+                {wineDesc && (
                   <div style={{
                     fontSize: `${wl.descSize ?? 0.72}rem`, fontStyle: 'italic',
                     color: wl.descColor, marginTop: 2, paddingLeft: 2,
                     fontFamily: "'Lato', sans-serif",
                   }}>
-                    {item.description}
+                    {wineDesc}
                   </div>
                 )}
               </div>
-            ))}
+            );})}
+
           </div>
-        ))}
+        );})}
+
       </div>
     </motion.div>
   );

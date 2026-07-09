@@ -105,6 +105,7 @@ function usePageRootRef() {
 export function PageHome() {
   const { state } = useStore();
   const { settings, homePage } = state;
+  const { translatedContent } = useLanguage();
   const navigateTo     = useNavigateTo();
   const openSpecial    = useOpenSpecial();
   const openWines      = useOpenWines();
@@ -262,7 +263,9 @@ export function PageHome() {
                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                   />
                 ) : (
-                  <span className="font-buttons uppercase tracking-widest">{btn.label}</span>
+                  <span className="font-buttons uppercase tracking-widest">
+                    {translatedContent?.homeButtons[btn.id] ?? btn.label}
+                  </span>
                 )}
               </button>
             );

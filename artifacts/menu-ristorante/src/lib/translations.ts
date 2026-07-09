@@ -1,7 +1,8 @@
 /**
  * Multi-language support for the menu display and PDF export.
  * Italian is the base language — it uses the store's admin-edited labels as-is.
- * Other languages use fixed translations defined here.
+ * Other languages use fixed translations defined here for UI chrome, and
+ * AI-generated translations (fetched via /api/translate) for menu content.
  */
 
 export type Language = 'it' | 'fr' | 'es' | 'de';
@@ -87,3 +88,41 @@ export const TRANSLATIONS: Record<Exclude<Language, 'it'>, TranslatedStrings> = 
     popupBlocked:     'Der Browser hat das neue Fenster blockiert. Erlauben Sie Popups für diese Seite und versuchen Sie es erneut.',
   },
 };
+
+// ---------------------------------------------------------------------------
+// AI-translated menu content (returned by POST /api/translate)
+// ---------------------------------------------------------------------------
+
+export interface TranslatedItem {
+  name: string;
+  description: string;
+}
+
+/**
+ * Full translated content for a non-Italian language,
+ * keyed by the item/category IDs from the store.
+ */
+export interface TranslatedMenuContent {
+  /** Menu section items (antipasti, primi, secondi…) keyed by item.id */
+  menuItems: Record<string, TranslatedItem>;
+  /** Beverage category names keyed by category.id */
+  bevCategories: Record<string, string>;
+  /** Beverage items keyed by item.id */
+  bevItems: Record<string, TranslatedItem>;
+  /** Wine category names keyed by category.id */
+  wineCategories: Record<string, string>;
+  /** Wine items keyed by item.id */
+  wineItems: Record<string, TranslatedItem>;
+  /** Home page button labels keyed by button.id */
+  homeButtons: Record<string, string>;
+}
+
+/** Payload sent to POST /api/translate */
+export interface TranslationPayload {
+  menuItems:      { id: string; name: string; description: string }[];
+  bevCategories:  { id: string; name: string }[];
+  bevItems:       { id: string; name: string; description: string }[];
+  wineCategories: { id: string; name: string }[];
+  wineItems:      { id: string; name: string; description: string }[];
+  homeButtons:    { id: string; label: string }[];
+}
