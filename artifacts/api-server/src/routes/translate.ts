@@ -15,8 +15,8 @@ const LANG_NAMES: Record<string, string> = {
 // Max 10 translation requests per IP per minute.
 // ---------------------------------------------------------------------------
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT    = 10;   // max requests
-const RATE_WINDOW   = 60_000; // ms (1 minute)
+const RATE_LIMIT    = 10;
+const RATE_WINDOW   = 60_000;
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
@@ -30,7 +30,6 @@ function isRateLimited(ip: string): boolean {
   return false;
 }
 
-// Clean up stale entries every 5 minutes
 setInterval(() => {
   const now = Date.now();
   for (const [key, val] of rateLimitMap) {
@@ -38,8 +37,10 @@ setInterval(() => {
   }
 }, 300_000);
 
-// Shape of a single translatable text item
-interface TextItem { id: string; name: string; description?: string; }
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+interface TextItem  { id: string; name: string; description?: string; }
 interface LabelItem { id: string; label: string; }
 
 interface TranslateRequestBody {
@@ -56,10 +57,12 @@ interface TranslateRequestBody {
   };
 }
 
+// ---------------------------------------------------------------------------
 // POST /api/translate
+// ---------------------------------------------------------------------------
 router.post("/translate", async (req, res) => {
-  // Rate limit by IP
-  const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ?? req.socket.remoteAddress ?? "unknown";
+  const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim()
+    ?? req.socket.remoteAddress ?? "unknown";
   if (isRateLimited(ip)) {
     res.status(429).json({ error: "Too many requests. Please wait a moment." });
     return;
@@ -74,7 +77,6 @@ router.post("/translate", async (req, res) => {
 
   const langName = LANG_NAMES[language];
 
-  // Only send non-empty items to save tokens
   const payload = {
     menuItems:        (content.menuItems      ?? []).filter(i => i.name),
     bevCategories:    (content.bevCategories  ?? []).filter(i => i.name),
@@ -86,27 +88,45 @@ router.post("/translate", async (req, res) => {
     coverExplanation: content.coverExplanation ?? "",
   };
 
-  const systemPrompt =
-    `You are a professional restaurant menu translator specialising in Italian cuisine. ` +
-    `Translate the given JSON content from Italian to ${langName}. ` +
-    `Preserve culinary terms where appropriate (e.g. "carpaccio", "risotto"). ` +
-    `Return ONLY valid JSON — no markdown, no commentary.`;
+  // ---------------------------------------------------------------------------
+  // Prompt — high-quality restaurant translation
+  // ---------------------------------------------------------------------------
+  const systemPrompt = [
+    `You are an expert professional translator for upscale Italian restaurants.`,
+    `Your translations are used verbatim on printed menus and digital displays for guests.`,
+    ``,
+    `Translation principles:`,
+    `- Translate from Italian to ${langName} with natural, elegant phrasing suited for fine dining.`,
+    `- Preserve authentic Italian culinary terms that are widely understood internationally`,
+    `  (e.g. risotto, carpaccio, bruschetta, prosciutto, burrata, pappardelle, tiramisù).`,
+    `  Translate generic descriptions but keep the Italian dish name when it is the proper name.`,
+    `- Preserve proper nouns: restaurant names, place names, wine producer names, grape varieties`,
+    `  (e.g. Chianti Classico, Barolo, Brunello, DOC/DOCG labels, "Ristorante Floga").`,
+    `- Maintain the tone of each text: poetic descriptions stay poetic, concise labels stay concise.`,
+    `- Preserve capitalisation style (ALL CAPS labels stay ALL CAPS, title case stays title case).`,
+    `- Preserve line breaks (\\n) in multi-line strings exactly as in the source.`,
+    `- Do NOT add explanations, parenthetical notes, or any text not present in the Italian source.`,
+    `- Return ONLY valid JSON — no markdown fences, no commentary, nothing else.`,
+  ].join("\n");
 
-  const userPrompt =
-    `Translate the following restaurant menu content to ${langName}.\n` +
-    `Rules:\n` +
-    `- Translate "name" and "description" fields in item arrays.\n` +
-    `- Translate "label" fields for homeButtons.\n` +
-    `- Translate each string in "coverRules" (keep same array length and order).\n` +
-    `- Translate the "coverExplanation" string.\n` +
-    `- Keep every "id" exactly as-is.\n` +
-    `- Empty strings stay empty strings.\n` +
-    `- Return an object with the SAME keys as the input.\n\n` +
-    `Input:\n${JSON.stringify(payload)}`;
+  const userPrompt = [
+    `Translate the following restaurant menu JSON from Italian to ${langName}.`,
+    ``,
+    `Output format rules:`,
+    `- Return an object with EXACTLY the same top-level keys as the input.`,
+    `- For arrays of objects: translate "name", "description", and "label" fields; keep "id" unchanged.`,
+    `- For "coverRules" (string array): translate each element, preserve array length and order.`,
+    `- For "coverExplanation" (string): translate the whole string.`,
+    `- Empty strings ("") must remain empty strings.`,
+    `- null values must remain null.`,
+    ``,
+    `Input JSON:`,
+    JSON.stringify(payload, null, 2),
+  ].join("\n");
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5-mini",
+      model: "gpt-5.2",
       max_completion_tokens: 8192,
       messages: [
         { role: "system", content: systemPrompt },
@@ -115,31 +135,33 @@ router.post("/translate", async (req, res) => {
     });
 
     const raw = response.choices[0]?.message?.content ?? "{}";
-    // Strip potential markdown fences
+    // Strip potential markdown fences the model may emit despite instructions
     const json = raw.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
-    const parsed = JSON.parse(json) as typeof payload;
-
-    const toMap = (arr: TextItem[]) =>
-      Object.fromEntries(arr.map(i => [i.id, { name: i.name, description: i.description ?? "" }]));
-    const toNameMap = (arr: TextItem[]) =>
-      Object.fromEntries(arr.map(i => [i.id, i.name]));
-    const toLabelMap = (arr: LabelItem[]) =>
-      Object.fromEntries(arr.map(i => [i.id, i.label]));
-
-    const parsedFull = parsed as typeof payload & {
+    const parsed = JSON.parse(json) as typeof payload & {
       coverRules: string[];
       coverExplanation: string;
     };
 
+    const toItemMap = (arr: TextItem[]) =>
+      Object.fromEntries(arr.map(i => [i.id, { name: i.name ?? "", description: i.description ?? "" }]));
+    const toNameMap = (arr: TextItem[]) =>
+      Object.fromEntries(arr.map(i => [i.id, i.name ?? ""]));
+    const toLabelMap = (arr: LabelItem[]) =>
+      Object.fromEntries(arr.map(i => [i.id, i.label ?? ""]));
+
     res.json({
-      menuItems:        toMap(parsed.menuItems        ?? []),
+      menuItems:        toItemMap(parsed.menuItems        ?? []),
       bevCategories:    toNameMap(parsed.bevCategories    ?? []),
-      bevItems:         toMap(parsed.bevItems         ?? []),
+      bevItems:         toItemMap(parsed.bevItems         ?? []),
       wineCategories:   toNameMap(parsed.wineCategories   ?? []),
-      wineItems:        toMap(parsed.wineItems        ?? []),
-      homeButtons:      toLabelMap(parsed.homeButtons ?? []),
-      coverRules:       Array.isArray(parsedFull.coverRules) ? parsedFull.coverRules : [],
-      coverExplanation: typeof parsedFull.coverExplanation === "string" ? parsedFull.coverExplanation : "",
+      wineItems:        toItemMap(parsed.wineItems        ?? []),
+      homeButtons:      toLabelMap(parsed.homeButtons     ?? []),
+      coverRules:       Array.isArray(parsed.coverRules)
+                          ? parsed.coverRules.map(r => (typeof r === "string" ? r : ""))
+                          : [],
+      coverExplanation: typeof parsed.coverExplanation === "string"
+                          ? parsed.coverExplanation
+                          : "",
     });
   } catch (err) {
     console.error("Translation error:", err);
