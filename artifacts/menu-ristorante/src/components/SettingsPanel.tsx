@@ -1,4 +1,5 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useSyncExternalStore } from 'react';
+import { getRecentColors, addRecentColor, onRecentColorsUpdated } from '../lib/recentColors';
 import {
   Settings as SettingsIcon,
   X,
@@ -509,6 +510,9 @@ function ImageColorPicker({
   );
 }
 
+const recentColorsSnapshot = () => getRecentColors();
+const recentColorsSubscribe = (cb: () => void) => onRecentColorsUpdated(cb);
+
 function ColorPicker({
   value,
   onChange,
@@ -519,6 +523,12 @@ function ColorPicker({
   label: string;
 }) {
   const [showImagePicker, setShowImagePicker] = useState(false);
+  const recentColors = useSyncExternalStore(recentColorsSubscribe, recentColorsSnapshot);
+
+  const pick = (hex: string) => {
+    addRecentColor(hex);
+    onChange(hex);
+  };
 
   return (
     <>
@@ -526,7 +536,7 @@ function ColorPicker({
         <input
           type="color"
           value={value}
-          onChange={e => onChange(e.target.value)}
+          onChange={e => pick(e.target.value)}
           className="w-10 h-10 rounded-lg cursor-pointer border-0 p-0.5"
           style={{ background: '#1a1a1a' }}
         />
@@ -542,9 +552,30 @@ function ColorPicker({
           <Pipette className="w-4 h-4" />
         </button>
       </div>
+      {recentColors.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-2">
+          {recentColors.map(c => (
+            <button
+              key={c}
+              title={c}
+              onClick={() => pick(c)}
+              className="rounded"
+              style={{
+                width: 20, height: 20,
+                background: c,
+                border: c.toLowerCase() === value.toLowerCase()
+                  ? '2px solid #fff'
+                  : '2px solid rgba(255,255,255,0.18)',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            />
+          ))}
+        </div>
+      )}
       {showImagePicker && (
         <ImageColorPicker
-          onColorPicked={hex => { onChange(hex); setShowImagePicker(false); }}
+          onColorPicked={hex => { pick(hex); setShowImagePicker(false); }}
           onClose={() => setShowImagePicker(false)}
         />
       )}
@@ -784,6 +815,21 @@ function TabGenerale() {
             {settings.itemNameColor && (
               <button
                 onClick={() => updateSettings(s => ({ ...s, itemNameColor: '' }))}
+                className="mt-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+              >
+                ↩ Reimposta
+              </button>
+            )}
+          </Field>
+          <Field label="Descrizioni">
+            <ColorPicker
+              value={settings.descColor || settings.itemNameColor || settings.textColor}
+              onChange={v => updateSettings(s => ({ ...s, descColor: v }))}
+              label="Descrizioni delle portate"
+            />
+            {settings.descColor && (
+              <button
+                onClick={() => updateSettings(s => ({ ...s, descColor: '' }))}
                 className="mt-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
               >
                 ↩ Reimposta

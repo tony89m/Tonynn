@@ -2,7 +2,8 @@
  * BeveragesOverlay — Cocktail & Bevande section
  * Single-page scrollable view with inline settings (auth-gated, same pattern as WineOverlay).
  */
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { getRecentColors, addRecentColor, onRecentColorsUpdated } from '../../lib/recentColors';
 import {
   X, Settings, Plus, Trash2, Eye, EyeOff,
   ChevronUp, ChevronDown, Loader2, Check, Image as ImageIcon,
@@ -52,14 +53,46 @@ function SectionBox({ title, children }: { title: string; children: React.ReactN
   );
 }
 
+const recentColorsSnapshot = () => getRecentColors();
+const recentColorsSubscribe = (cb: () => void) => onRecentColorsUpdated(cb);
+
 function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const recentColors = useSyncExternalStore(recentColorsSubscribe, recentColorsSnapshot);
+
+  const pick = (hex: string) => {
+    addRecentColor(hex);
+    onChange(hex);
+  };
+
   return (
     <Row label={label}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <input type="color" value={value} onChange={e => onChange(e.target.value)}
+        <input type="color" value={value} onChange={e => pick(e.target.value)}
           style={{ width: 30, height: 30, padding: 2, borderRadius: 6, border: 'none', cursor: 'pointer', background: 'transparent' }} />
         <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.4)', fontFamily: 'monospace' }}>{value}</span>
       </div>
+      {recentColors.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+          {recentColors.map(c => (
+            <button
+              key={c}
+              title={c}
+              onClick={() => pick(c)}
+              style={{
+                width: 18, height: 18,
+                background: c,
+                border: c.toLowerCase() === value.toLowerCase()
+                  ? '2px solid #fff'
+                  : '2px solid rgba(255,255,255,0.2)',
+                borderRadius: 4,
+                cursor: 'pointer',
+                padding: 0,
+                flexShrink: 0,
+              }}
+            />
+          ))}
+        </div>
+      )}
     </Row>
   );
 }
@@ -331,12 +364,11 @@ function BeveragesView({ bev }: { bev: BeveragesState }) {
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
         {bev.logoUrl && (
-          <div style={{ marginBottom: '1rem' }}>
+          <div style={{ marginBottom: '0.4rem' }}>
             <img src={bev.logoUrl} alt="logo"
               style={{ width: bev.logoSize, height: bev.logoSize, objectFit: 'contain', margin: '0 auto', display: 'block' }} />
           </div>
         )}
-        <div style={{ width: 40, height: 1, background: accent, margin: '0 auto 1.2rem', opacity: 0.6 }} />
         <h1 style={{
           fontFamily: bev.titleFont || 'var(--app-font-title, serif)',
           fontSize: `${bev.titleSize}rem`,

@@ -1068,7 +1068,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--color-text', s.textColor);
     root.style.setProperty('--text-opacity', String(s.textOpacity / 100));
     root.style.setProperty('--color-item-name', s.itemNameColor || s.textColor);
-    root.style.setProperty('--color-item-desc', s.itemNameColor || s.textColor);
+    root.style.setProperty('--color-item-desc', s.descColor || s.itemNameColor || s.textColor);
     root.style.setProperty('--color-price',     s.priceColor    || s.accentColor);
     root.style.setProperty('--color-category',  s.categoryColor || s.accentColor);
     root.style.setProperty('--app-font-heading',   s.fontHeading);
