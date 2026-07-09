@@ -204,7 +204,7 @@ export const defaultBeverages: BeveragesState = {
   categoryColor: '#d4a843',
   itemNameColor: '#f0e8dc',
   priceColor: '#d4a843',
-  descColor: '#9a8470',
+  descColor: '',
   logoUrl: '',
   logoSize: 80,
   titleSize: 2.2,
