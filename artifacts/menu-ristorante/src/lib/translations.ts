@@ -5,13 +5,14 @@
  * AI-generated translations (fetched via /api/translate) for menu content.
  */
 
-export type Language = 'it' | 'fr' | 'es' | 'de';
+export type Language = 'it' | 'fr' | 'es' | 'de' | 'en';
 
 export const LANGUAGE_FLAGS: Record<Language, string> = {
   it: '🇮🇹',
   fr: '🇫🇷',
   es: '🇪🇸',
   de: '🇩🇪',
+  en: '🇬🇧',
 };
 
 export const LANGUAGE_NAMES: Record<Language, string> = {
@@ -19,6 +20,7 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
   fr: 'Français',
   es: 'Español',
   de: 'Deutsch',
+  en: 'English',
 };
 
 export interface TranslatedStrings {
@@ -87,6 +89,20 @@ export const TRANSLATIONS: Record<Exclude<Language, 'it'>, TranslatedStrings> = 
     noSpecialItems:   'Keine Spezialgerichte.',
     popupBlocked:     'Der Browser hat das neue Fenster blockiert. Erlauben Sie Popups für diese Seite und versuchen Sie es erneut.',
   },
+  en: {
+    coverHeading:     'Compose your menu',
+    additionsTitle:   'Menu Additions',
+    sectionAntipasti: 'Starters',
+    sectionPrimi:     'First Courses',
+    sectionSecondi:   'Main Courses',
+    sectionContorni:  'Side Dishes',
+    sectionMenuBaby:  'Children\'s Menu',
+    sectionDessert:   'Desserts',
+    specialTitle:     'Special',
+    specialSubtitle:  'Menu',
+    noSpecialItems:   'No special dishes.',
+    popupBlocked:     'The browser blocked the new window. Please allow popups for this site and try again.',
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -115,14 +131,20 @@ export interface TranslatedMenuContent {
   wineItems: Record<string, TranslatedItem>;
   /** Home page button labels keyed by button.id */
   homeButtons: Record<string, string>;
+  /** Cover page rule bullets (same order as menu.rules) */
+  coverRules: string[];
+  /** Cover page explanation paragraph */
+  coverExplanation: string;
 }
 
 /** Payload sent to POST /api/translate */
 export interface TranslationPayload {
-  menuItems:      { id: string; name: string; description: string }[];
-  bevCategories:  { id: string; name: string }[];
-  bevItems:       { id: string; name: string; description: string }[];
-  wineCategories: { id: string; name: string }[];
-  wineItems:      { id: string; name: string; description: string }[];
-  homeButtons:    { id: string; label: string }[];
+  menuItems:       { id: string; name: string; description: string }[];
+  bevCategories:   { id: string; name: string }[];
+  bevItems:        { id: string; name: string; description: string }[];
+  wineCategories:  { id: string; name: string }[];
+  wineItems:       { id: string; name: string; description: string }[];
+  homeButtons:     { id: string; label: string }[];
+  coverRules:      string[];
+  coverExplanation: string;
 }

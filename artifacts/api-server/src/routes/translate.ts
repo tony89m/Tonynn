@@ -7,6 +7,7 @@ const LANG_NAMES: Record<string, string> = {
   fr: "French",
   es: "Spanish",
   de: "German",
+  en: "English",
 };
 
 // ---------------------------------------------------------------------------
@@ -44,12 +45,14 @@ interface LabelItem { id: string; label: string; }
 interface TranslateRequestBody {
   language: string;
   content: {
-    menuItems:     TextItem[];
-    bevCategories: TextItem[];
-    bevItems:      TextItem[];
-    wineCategories:TextItem[];
-    wineItems:     TextItem[];
-    homeButtons:   LabelItem[];
+    menuItems:        TextItem[];
+    bevCategories:    TextItem[];
+    bevItems:         TextItem[];
+    wineCategories:   TextItem[];
+    wineItems:        TextItem[];
+    homeButtons:      LabelItem[];
+    coverRules:       string[];
+    coverExplanation: string;
   };
 }
 
@@ -73,12 +76,14 @@ router.post("/translate", async (req, res) => {
 
   // Only send non-empty items to save tokens
   const payload = {
-    menuItems:      (content.menuItems      ?? []).filter(i => i.name),
-    bevCategories:  (content.bevCategories  ?? []).filter(i => i.name),
-    bevItems:       (content.bevItems       ?? []).filter(i => i.name),
-    wineCategories: (content.wineCategories ?? []).filter(i => i.name),
-    wineItems:      (content.wineItems      ?? []).filter(i => i.name),
-    homeButtons:    (content.homeButtons    ?? []).filter(i => i.label),
+    menuItems:        (content.menuItems      ?? []).filter(i => i.name),
+    bevCategories:    (content.bevCategories  ?? []).filter(i => i.name),
+    bevItems:         (content.bevItems       ?? []).filter(i => i.name),
+    wineCategories:   (content.wineCategories ?? []).filter(i => i.name),
+    wineItems:        (content.wineItems      ?? []).filter(i => i.name),
+    homeButtons:      (content.homeButtons    ?? []).filter(i => i.label),
+    coverRules:       content.coverRules       ?? [],
+    coverExplanation: content.coverExplanation ?? "",
   };
 
   const systemPrompt =
@@ -90,11 +95,13 @@ router.post("/translate", async (req, res) => {
   const userPrompt =
     `Translate the following restaurant menu content to ${langName}.\n` +
     `Rules:\n` +
-    `- Translate "name" and "description" fields only.\n` +
-    `- Translate "label" fields for homeButtons only.\n` +
+    `- Translate "name" and "description" fields in item arrays.\n` +
+    `- Translate "label" fields for homeButtons.\n` +
+    `- Translate each string in "coverRules" (keep same array length and order).\n` +
+    `- Translate the "coverExplanation" string.\n` +
     `- Keep every "id" exactly as-is.\n` +
     `- Empty strings stay empty strings.\n` +
-    `- Return an object with the SAME keys as the input, each value being the translated array.\n\n` +
+    `- Return an object with the SAME keys as the input.\n\n` +
     `Input:\n${JSON.stringify(payload)}`;
 
   try {
@@ -119,13 +126,20 @@ router.post("/translate", async (req, res) => {
     const toLabelMap = (arr: LabelItem[]) =>
       Object.fromEntries(arr.map(i => [i.id, i.label]));
 
+    const parsedFull = parsed as typeof payload & {
+      coverRules: string[];
+      coverExplanation: string;
+    };
+
     res.json({
-      menuItems:      toMap(parsed.menuItems      ?? []),
-      bevCategories:  toNameMap(parsed.bevCategories  ?? []),
-      bevItems:       toMap(parsed.bevItems       ?? []),
-      wineCategories: toNameMap(parsed.wineCategories ?? []),
-      wineItems:      toMap(parsed.wineItems      ?? []),
-      homeButtons:    toLabelMap(parsed.homeButtons ?? []),
+      menuItems:        toMap(parsed.menuItems        ?? []),
+      bevCategories:    toNameMap(parsed.bevCategories    ?? []),
+      bevItems:         toMap(parsed.bevItems         ?? []),
+      wineCategories:   toNameMap(parsed.wineCategories   ?? []),
+      wineItems:        toMap(parsed.wineItems        ?? []),
+      homeButtons:      toLabelMap(parsed.homeButtons ?? []),
+      coverRules:       Array.isArray(parsedFull.coverRules) ? parsedFull.coverRules : [],
+      coverExplanation: typeof parsedFull.coverExplanation === "string" ? parsedFull.coverExplanation : "",
     });
   } catch (err) {
     console.error("Translation error:", err);

@@ -350,13 +350,14 @@ function PageLogo({ size }: { size: number }) {
 export function PageCover() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
-  const labels      = useMenuLabels();
-  const accent      = settings.accentColor;
-  const hasLogo     = layout.logoPosition !== 'hidden';
-  const reservedTop = hasLogo ? layout.logoSize + 8 : 0;
-  const cardBorder  = coverCardBorderValue(layout, accent);
-  const rootRef     = usePageRootRef();
-  const pt0         = layout.pageText[0];
+  const labels             = useMenuLabels();
+  const { translatedContent } = useLanguage();
+  const accent             = settings.accentColor;
+  const hasLogo            = layout.logoPosition !== 'hidden';
+  const reservedTop        = hasLogo ? layout.logoSize + 8 : 0;
+  const cardBorder         = coverCardBorderValue(layout, accent);
+  const rootRef            = usePageRootRef();
+  const pt0                = layout.pageText[0];
 
   return (
     <div ref={rootRef} className="w-full h-full flex flex-col overflow-y-auto relative">
@@ -407,7 +408,10 @@ export function PageCover() {
           </h2>
 
           <ul style={{ marginBottom: `${layout.coverCardPaddingV * 0.5}rem` }}>
-            {menu.rules.map((rule, idx) => (
+            {(translatedContent?.coverRules?.length === menu.rules.length
+                ? translatedContent.coverRules
+                : menu.rules
+            ).map((rule, idx) => (
               <li key={idx} className="flex items-start gap-3" style={{ marginBottom: '0.6em' }}>
                 <span className="text-accent font-bold shrink-0 text-lg leading-snug">·</span>
                 <span className="font-body leading-snug"
@@ -424,7 +428,7 @@ export function PageCover() {
 
           <p className="font-body leading-relaxed text-center whitespace-pre-line"
              style={{ opacity: 'var(--text-opacity)', fontSize: `${pt0.itemDescSize * 0.9 * layout.rulesTextSize}em` }}>
-            {menu.rulesExplanation}
+            {(translatedContent?.coverExplanation || null) ?? menu.rulesExplanation}
           </p>
         </div>
       </div>
@@ -711,17 +715,18 @@ export function PageAllergens() {
 export function PageCoverMenu() {
   const { state } = useStore();
   const { menu, settings, footerImages, layout } = state;
-  const labels           = useMenuLabels();
-  const accent           = settings.accentColor;
-  const hasLogo          = layout.logoPosition !== 'hidden';
-  const reservedTop      = hasLogo ? layout.logoSize + 8 : 0;
-  const cardBorder       = coverCardBorderValue(layout, accent);
-  const rootRef          = usePageRootRef();
-  const pt0              = layout.pageText[0];
-  const pt1              = layout.pageText[1];
-  const navigateTo       = useNavigateTo();
-  const openSpecial      = useOpenSpecial();
-  const homePageEnabled  = state.homePage.enabled;
+  const labels              = useMenuLabels();
+  const { translatedContent } = useLanguage();
+  const accent              = settings.accentColor;
+  const hasLogo             = layout.logoPosition !== 'hidden';
+  const reservedTop         = hasLogo ? layout.logoSize + 8 : 0;
+  const cardBorder          = coverCardBorderValue(layout, accent);
+  const rootRef             = usePageRootRef();
+  const pt0                 = layout.pageText[0];
+  const pt1                 = layout.pageText[1];
+  const navigateTo          = useNavigateTo();
+  const openSpecial         = useOpenSpecial();
+  const homePageEnabled     = state.homePage.enabled;
 
   const navBtnH   = layout.coverNavBtnHeight   ?? 40;
   const navBtnPad = layout.coverNavBtnPaddingH ?? 0.9;
@@ -802,7 +807,10 @@ export function PageCoverMenu() {
               {labels.coverHeading}
             </h2>
             <ul style={{ marginBottom: `${layout.coverCardPaddingV * 0.5}rem` }}>
-              {menu.rules.map((rule, idx) => (
+              {(translatedContent?.coverRules?.length === menu.rules.length
+                  ? translatedContent.coverRules
+                  : menu.rules
+              ).map((rule, idx) => (
                 <li key={idx} className="flex items-start gap-3" style={{ marginBottom: '0.6em' }}>
                   <span className="text-accent font-bold shrink-0 text-lg leading-snug">·</span>
                   <span
@@ -826,7 +834,7 @@ export function PageCoverMenu() {
               className="font-body leading-relaxed text-center whitespace-pre-line"
               style={{ opacity: 'var(--text-opacity)', fontSize: `${pt0.itemDescSize * 0.9 * layout.rulesTextSize}em` }}
             >
-              {menu.rulesExplanation}
+              {(translatedContent?.coverExplanation || null) ?? menu.rulesExplanation}
             </p>
           </div>
         </div>

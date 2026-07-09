@@ -30,7 +30,7 @@ function LanguageSwitcher() {
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  const langs: Language[] = ['it', 'fr', 'es', 'de'];
+  const langs: Language[] = ['it', 'fr', 'es', 'de', 'en'];
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
@@ -148,7 +148,9 @@ function AppContent() {
       wineCategories: wineList.categories.map(c => ({ id: c.id, name: c.name })),
       wineItems:      wineList.categories.flatMap(c => c.items)
                         .map(i => ({ id: i.id, name: i.name, description: i.description })),
-      homeButtons:    homePage.buttons.map(b => ({ id: b.id, label: b.label })),
+      homeButtons:     homePage.buttons.map(b => ({ id: b.id, label: b.label })),
+      coverRules:      menu.rules,
+      coverExplanation: menu.rulesExplanation,
     };
     requestTranslation(payload);
   // eslint-disable-next-line react-hooks/exhaustive-deps
