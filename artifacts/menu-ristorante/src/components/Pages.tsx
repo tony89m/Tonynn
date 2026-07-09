@@ -1,20 +1,31 @@
 import React, { useRef, useEffect, useContext, useCallback, useState } from 'react';
-import { useStore, FooterImage, LayoutSettings, HomePageButton } from '../lib/store';
+import { useStore, FooterImage, LayoutSettings, HomePageButton, MenuLabels } from '../lib/store';
 import { ALLERGENS } from '../lib/allergens';
 import { ALLERGEN_ICON_MAP } from '../lib/allergen-icons';
 import { PageScrollContext } from '../lib/pageScrollContext';
 import { useNavigateTo, useOpenSpecial, useOpenWines, useOpenBeverages, resolveTargetPage } from '../lib/navigationContext';
 import { useLanguage } from '../lib/languageContext';
-
-/** Returns translated MenuLabels for the active language (store labels when Italian). */
-function useMenuLabels() {
-  const { state } = useStore();
-  const { getLabels } = useLanguage();
-  return getLabels(state.menu.labels);
-}
-
 import { TriangleLogo } from './TriangleLogo';
 import { MenuListItem, MenuSectionHeading } from './MenuElements';
+
+/** Returns translated MenuLabels for the active language (falls back to store labels for Italian). */
+function useMenuLabels(): MenuLabels {
+  const { state } = useStore();
+  const { translatedStrings } = useLanguage();
+  if (!translatedStrings) return state.menu.labels;
+  return {
+    coverHeading:     translatedStrings.coverHeading,
+    additionsTitle:   translatedStrings.additionsTitle,
+    sectionAntipasti: translatedStrings.sectionAntipasti,
+    sectionPrimi:     translatedStrings.sectionPrimi,
+    sectionSecondi:   translatedStrings.sectionSecondi,
+    sectionContorni:  translatedStrings.sectionContorni,
+    sectionMenuBaby:  translatedStrings.sectionMenuBaby,
+    sectionDessert:   translatedStrings.sectionDessert,
+    specialTitle:     translatedStrings.specialTitle,
+    specialSubtitle:  translatedStrings.specialSubtitle,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Helpers

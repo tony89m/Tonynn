@@ -19,7 +19,7 @@ import {
   FileDown,
 } from 'lucide-react';
 import { useStore, MenuItem, MenuItemBox, MenuData, FooterImage, LayoutSettings, MenuLabels, PageTextSettings, HomePageSettings, HomePageButton } from '../lib/store';
-import { exportMenuPdf, exportSpecialPdf, exportWinePdf } from '../lib/pdfExport';
+import { exportMenuPdf, exportSpecialPdf, exportWinePdf, PdfOverride } from '../lib/pdfExport';
 import { useLanguage } from '../lib/languageContext';
 import { LANGUAGE_FLAGS, LANGUAGE_NAMES } from '../lib/translations';
 import { ALLERGENS, autoDetectAllergens } from '../lib/allergens';
@@ -3261,10 +3261,12 @@ function TabLayout() {
 function TabExport() {
   const { state } = useStore();
   const { menu, settings, wineList } = state;
-  const { language, setLanguage, getLabels, getExtra } = useLanguage();
-  const translatedLabels = getLabels(menu.labels);
-  const extra = getExtra();
-  const override = { labels: translatedLabels, ...extra };
+  const { language, setLanguage, translatedStrings } = useLanguage();
+  const override: PdfOverride = translatedStrings ? {
+    labels:         translatedStrings,
+    noSpecialItems: translatedStrings.noSpecialItems,
+    popupBlocked:   translatedStrings.popupBlocked,
+  } : {};
 
   const exports: Array<{
     id: string;

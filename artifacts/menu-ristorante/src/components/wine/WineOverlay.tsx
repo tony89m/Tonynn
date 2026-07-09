@@ -177,19 +177,6 @@ function WineCover({ wl, onOpen, onSettings }: {
       }}
       onClick={onOpen}
     >
-      {/* Double background vignette */}
-      {wl.doubleBg && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1,
-            background:
-              'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%),' +
-              'linear-gradient(to bottom, rgba(255,255,255,0.04) 0%, transparent 40%, rgba(0,0,0,0.25) 100%)',
-          }}
-        />
-      )}
-
       {/* Settings gear — top-right */}
       <button
         onClick={e => { e.stopPropagation(); onSettings(); }}
