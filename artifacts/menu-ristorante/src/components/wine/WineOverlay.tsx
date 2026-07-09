@@ -263,7 +263,7 @@ function WineListPage({ wl, onBack, onSettings }: {
       {/* ── Double background vignette ── */}
       {wl.doubleBg && (
         <div style={{
-          position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1,
+          position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1,
           background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%), linear-gradient(to bottom, rgba(255,255,255,0.04) 0%, transparent 40%, rgba(0,0,0,0.25) 100%)',
         }} />
       )}
@@ -550,7 +550,6 @@ function WineSettings({ wl, onClose, onSave }: {
         key="wine-settings"
         initial={{ x: '100%' }}
         animate={{ x: 0, transition: { duration: 0.38, ease: EASING } }}
-        exit={{ x: '100%', transition: { duration: 0.3, ease: EASING } }}
         style={{
           position: 'absolute', top: 0, right: 0, bottom: 0,
           width: 'min(100%, 380px)',
@@ -679,7 +678,7 @@ function WineSettings({ wl, onClose, onSave }: {
                       type="checkbox"
                       checked={local.doubleBg}
                       onChange={() => set(l => ({ ...l, doubleBg: !l.doubleBg }))}
-                      style={{ width: 15, height: 15, accentColor, cursor: 'pointer' }}
+                      style={{ width: 15, height: 15, accentColor: accent, cursor: 'pointer' }}
                     />
                     <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)' }}>Doppio sfondo (effetto vignette)</span>
                   </label>
@@ -916,11 +915,9 @@ export function WineOverlay({ onClose }: { onClose: () => void }) {
       </AnimatePresence>
 
       {/* Settings panel */}
-      <AnimatePresence>
-        {showSettings && (
-          <WineSettings key="wine-settings" wl={wl} onClose={() => setShowSettings(false)} onSave={handleSaveWines} />
-        )}
-      </AnimatePresence>
+      {showSettings && (
+        <WineSettings wl={wl} onClose={() => setShowSettings(false)} onSave={handleSaveWines} />
+      )}
     </div>
   );
 }
